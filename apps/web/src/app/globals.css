@@ -1,0 +1,40 @@
+@import "tailwindcss";
+/* Scan the shared component package for class names. */
+@source "../../../../packages/ui/src";
+
+/* shadcn/ui-style design tokens. Brand colours are placeholders until a design system exists. */
+:root {
+  --background: oklch(0.99 0.003 85);
+  --foreground: oklch(0.2 0.01 60);
+  --muted: oklch(0.95 0.006 85);
+  --muted-foreground: oklch(0.48 0.01 60);
+  --primary: oklch(0.42 0.08 160);
+  --primary-foreground: oklch(0.98 0.01 160);
+  --secondary: oklch(0.93 0.02 85);
+  --secondary-foreground: oklch(0.25 0.02 60);
+  --border: oklch(0.89 0.008 85);
+  --ring: oklch(0.55 0.1 160);
+  --radius: 0.5rem;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-border: var(--border);
+  --color-ring: var(--ring);
+  --radius-md: var(--radius);
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Arabic", "Geeza Pro",
+    Tahoma, sans-serif;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+}

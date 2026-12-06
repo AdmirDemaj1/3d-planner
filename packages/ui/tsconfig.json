@@ -1,0 +1,5 @@
+{
+  "extends": "@homecraft/config/tsconfig.react.json",
+  "compilerOptions": { "rootDir": "src", "types": [] },
+  "include": ["src"]
+}

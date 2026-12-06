@@ -1,0 +1,10 @@
+pnpm-lock.yaml
+**/dist/**
+**/.next/**
+**/generated/**
+packages/api-client/src/schema.d.ts
+packages/api-client/openapi.json
+packages/scene-schema/json-schema/**
+services/**
+claude.md
+CLAUDE.md

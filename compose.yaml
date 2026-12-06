@@ -1,0 +1,6 @@
+# `docker compose up` from the repo root starts everything. Definitions live in infra/.
+name: homecraft
+
+include:
+  - path: infra/docker-compose.yml
+    env_file: .env

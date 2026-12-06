@@ -1,0 +1,21 @@
+// HomeCraft database schema. Lengths are integer millimetres; money is integer minor units.
+// Sprint 0 only enables pgvector and adds platform settings; domain models arrive from Sprint 1.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// Platform-wide configurable values (e.g. default walkway clearance = 800 mm).
+model PlatformSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("platform_settings")
+}

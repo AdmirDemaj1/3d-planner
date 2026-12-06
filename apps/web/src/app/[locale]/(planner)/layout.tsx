@@ -1,0 +1,22 @@
+import { getTranslations } from "next-intl/server";
+import type { ReactNode } from "react";
+import { LocaleSwitcher } from "@/components/locale-switcher";
+import { Link } from "@/i18n/navigation";
+
+/** Full-screen planner shell: slim top bar, the canvas gets the rest of the viewport. */
+export default async function PlannerLayout({ children }: { children: ReactNode }) {
+  const t = await getTranslations("planner");
+  return (
+    <div className="flex h-dvh flex-col">
+      <header className="flex h-12 items-center justify-between border-b border-border px-4">
+        <Link href="/" className="text-sm font-medium hover:underline">
+          {t("backToStore")}
+        </Link>
+        <LocaleSwitcher />
+      </header>
+      <main id="main" className="relative flex-1 overflow-hidden">
+        {children}
+      </main>
+    </div>
+  );
+}

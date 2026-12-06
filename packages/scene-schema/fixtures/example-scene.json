@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "units": "mm",
+  "floors": [
+    {
+      "id": "f1",
+      "ceilingHeight": 2700,
+      "walls": [{ "id": "w1", "a": [0, 0], "b": [4200, 0], "thickness": 150 }],
+      "openings": [
+        {
+          "id": "d1",
+          "wallId": "w1",
+          "type": "door",
+          "offset": 600,
+          "width": 900,
+          "height": 2100,
+          "swing": "in-left"
+        }
+      ],
+      "rooms": [
+        {
+          "id": "r1",
+          "type": "living",
+          "polygon": [
+            [0, 0],
+            [4200, 0],
+            [4200, 3600],
+            [0, 3600]
+          ],
+          "floorMaterial": "oak"
+        }
+      ],
+      "items": [
+        { "id": "i1", "variantId": "var_123", "pos": [1200, 0, 1800], "rotY": 90, "wallId": null }
+      ]
+    }
+  ]
+}

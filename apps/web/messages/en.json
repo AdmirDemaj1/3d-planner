@@ -1,0 +1,64 @@
+{
+  "meta": {
+    "title": "HomeCraft — design your home, buy it all in one cart",
+    "description": "Furniture and home products from many vendors. Design your rooms in true-to-scale 2D and 3D, then buy everything in one cart."
+  },
+  "header": {
+    "brand": "HomeCraft",
+    "skipToContent": "Skip to content",
+    "categories": "Products",
+    "allCategories": "All product categories",
+    "planner": "Design my home",
+    "account": "Account",
+    "cart": "Cart",
+    "language": "Language",
+    "switchTo": "العربية"
+  },
+  "home": {
+    "heading": "Design your home at true scale",
+    "intro": "Plan every room in 2D and 3D with real products from many vendors, let AI suggest designs within your budget, walk through the result and buy everything in one cart.",
+    "startPlanner": "Start designing",
+    "browse": "Browse products",
+    "comingSoon": "The catalog opens in Sprint 4."
+  },
+  "planner": {
+    "title": "Home planner",
+    "placeholder": "The 2D floor plan editor arrives in Sprint 6 and the 3D view in Sprint 7.",
+    "backToStore": "Back to the store"
+  },
+  "vendor": {
+    "title": "Vendor portal",
+    "placeholder": "Vendor sign-in and onboarding arrive in Sprint 1; product management in Sprint 3."
+  },
+  "admin": {
+    "title": "Admin console",
+    "placeholder": "Vendor approval arrives in Sprint 1; moderation and categories in Sprint 3."
+  },
+  "footer": {
+    "rights": "© {year} HomeCraft. All rights reserved.",
+    "trueScale": "Every product is shown at its true size."
+  },
+  "categories": {
+    "beds-mattresses": "Beds & mattresses",
+    "tables-chairs": "Tables & chairs",
+    "sofas-armchairs": "Sofas & armchairs",
+    "desks-desk-chairs": "Desks & desk chairs",
+    "outdoor": "Outdoor",
+    "textiles-rugs": "Textiles & rugs",
+    "storage-organisation": "Storage & organisation",
+    "baby-children": "Baby & children",
+    "decoration": "Decoration",
+    "lighting": "Lighting",
+    "cookware-tableware": "Cookware & tableware",
+    "bathroom": "Bathroom",
+    "laundry-cleaning": "Laundry & cleaning",
+    "plants-pots": "Plants & pots",
+    "kitchen-appliances": "Kitchen & appliances",
+    "home-improvement": "Home improvement",
+    "smart-home": "Smart home",
+    "home-electronics": "Home electronics",
+    "pet-products": "Pet products",
+    "small-storage-organisers": "Small storage & organisers",
+    "window-treatments": "Window treatments"
+  }
+}

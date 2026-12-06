@@ -1,0 +1,30 @@
+{
+  "description": "Shared unit-conversion fixtures. Used by Vitest (packages/geometry) and pytest (services/ai) so both languages agree.",
+  "mmToM": [
+    { "mm": 0, "m": 0 },
+    { "mm": 1, "m": 0.001 },
+    { "mm": 900, "m": 0.9 },
+    { "mm": 4200, "m": 4.2 },
+    { "mm": -150, "m": -0.15 }
+  ],
+  "mToMm": [
+    { "m": 2.7, "mm": 2700 },
+    { "m": 0.0004, "mm": 0 },
+    { "m": 0.0006, "mm": 1 },
+    { "m": 1.2346, "mm": 1235 },
+    { "m": -0.0016, "mm": -2 }
+  ],
+  "inchesToMm": [
+    { "inches": 1, "mm": 25 },
+    { "inches": 12, "mm": 305 },
+    { "inches": 150, "mm": 3810 }
+  ],
+  "feetInchesToMm": [{ "feet": 12, "inches": 6, "mm": 3810 }],
+  "formatLength": [
+    { "mm": 2000, "unit": "cm", "text": "200 cm" },
+    { "mm": 1855, "unit": "cm", "text": "185.5 cm" },
+    { "mm": 4200, "unit": "m", "text": "4.2 m" },
+    { "mm": 2540, "unit": "in", "text": "100 in" },
+    { "mm": 3810, "unit": "ft-in", "text": "12' 6\"" }
+  ]
+}
