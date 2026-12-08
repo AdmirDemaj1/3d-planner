@@ -38,15 +38,20 @@ import type { AuthUser } from "../auth/roles.js";
 import { ErrorResponse } from "../common/error-response.js";
 import type { StoredObject } from "../storage/storage.service.js";
 import { MAX_IMAGE_BYTES } from "../storage/file-type.js";
+import { SearchService } from "../search/search.service.js";
 import { CatalogService } from "./catalog.service.js";
 import {
   AssetDto,
   CategoryDto,
+  CreateCategoryDto,
   CreateProductDto,
   CreateVariantDto,
   ListProductsQueryDto,
   ProductDto,
   ProductListDto,
+  ReindexResultDto,
+  ReorderCategoriesDto,
+  UpdateCategoryDto,
   UpdateProductDto,
   UpdateVariantDto,
 } from "./dto/catalog.dto.js";
@@ -114,7 +119,62 @@ const imageUpload = FileInterceptor("image", {
 @Roles("admin")
 @Controller("admin")
 export class AdminCatalogController {
-  constructor(private readonly catalog: CatalogService) {}
+  constructor(
+    private readonly catalog: CatalogService,
+    private readonly search: SearchService,
+  ) {}
+
+  @Post("categories")
+  @ApiOperation({ summary: "Add a category", operationId: "adminCreateCategory" })
+  @ApiCreatedResponse({ type: CategoryDto })
+  @ApiConflictResponse({ type: ErrorResponse, description: "Slug already exists" })
+  createCategory(@Body() dto: CreateCategoryDto): Promise<CategoryDto> {
+    return this.catalog.createCategory(dto);
+  }
+
+  @Patch("categories/:id")
+  @ApiOperation({
+    summary: "Rename a category or change its placement rule",
+    operationId: "adminUpdateCategory",
+  })
+  @ApiOkResponse({ type: CategoryDto })
+  updateCategory(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() dto: UpdateCategoryDto,
+  ): Promise<CategoryDto> {
+    return this.catalog.updateCategory(id, dto);
+  }
+
+  @Post("categories/reorder")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: "Set the menu order of all categories",
+    operationId: "adminReorderCategories",
+  })
+  @ApiOkResponse({ type: CategoryDto, isArray: true })
+  reorderCategories(@Body() dto: ReorderCategoriesDto): Promise<CategoryDto[]> {
+    return this.catalog.reorderCategories(dto.ids);
+  }
+
+  @Delete("categories/:id")
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: "Delete an empty category", operationId: "adminDeleteCategory" })
+  @ApiNoContentResponse()
+  @ApiConflictResponse({ type: ErrorResponse })
+  async deleteCategory(@Param("id", ParseUUIDPipe) id: string): Promise<void> {
+    await this.catalog.deleteCategory(id);
+  }
+
+  @Post("search/reindex")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: "Rebuild the product search index from the database",
+    operationId: "adminReindexSearch",
+  })
+  @ApiOkResponse({ type: ReindexResultDto })
+  async reindex(): Promise<ReindexResultDto> {
+    return { documents: await this.search.reindexAll() };
+  }
 
   @Get("products")
   @ApiOperation({ summary: "Products (newest changes first)", operationId: "adminListProducts" })

@@ -143,11 +143,13 @@ services:
       REDIS_URL: redis://redis:6379
       SMTP_URL: smtp://mailpit:1025
       S3_ENDPOINT: http://storage:9000
+      MEILI_URL: http://meilisearch:7700
     ports: ["${PORT:-4000}:4000"]
     depends_on:
       api-migrate: { condition: service_completed_successfully }
       storage-init: { condition: service_completed_successfully }
       mailpit: { condition: service_healthy }
+      meilisearch: { condition: service_healthy }
       ai: { condition: service_healthy }
       redis: { condition: service_healthy }
 
@@ -162,6 +164,8 @@ services:
       # The shared .env sets PORT for the API; the web server always listens on 3000.
       PORT: "3000"
       NODE_ENV: production
+      # Server-side rendering reaches the API over the compose network; browsers use NEXT_PUBLIC_API_URL.
+      INTERNAL_API_URL: http://api:4000
     ports: ["3000:3000"]
     depends_on:
       api: { condition: service_healthy }

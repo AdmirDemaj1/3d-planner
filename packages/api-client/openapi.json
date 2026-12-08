@@ -1594,6 +1594,303 @@
         ]
       }
     },
+    "/v1/admin/categories": {
+      "post": {
+        "operationId": "adminCreateCategory",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCategoryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Slug already exists",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add a category",
+        "tags": [
+          "admin catalog"
+        ]
+      }
+    },
+    "/v1/admin/categories/{id}": {
+      "patch": {
+        "operationId": "adminUpdateCategory",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCategoryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Rename a category or change its placement rule",
+        "tags": [
+          "admin catalog"
+        ]
+      },
+      "delete": {
+        "operationId": "adminDeleteCategory",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete an empty category",
+        "tags": [
+          "admin catalog"
+        ]
+      }
+    },
+    "/v1/admin/categories/reorder": {
+      "post": {
+        "operationId": "adminReorderCategories",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReorderCategoriesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CategoryDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Set the menu order of all categories",
+        "tags": [
+          "admin catalog"
+        ]
+      }
+    },
+    "/v1/admin/search/reindex": {
+      "post": {
+        "operationId": "adminReindexSearch",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReindexResultDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Rebuild the product search index from the database",
+        "tags": [
+          "admin catalog"
+        ]
+      }
+    },
     "/v1/admin/products": {
       "get": {
         "operationId": "adminListProducts",
@@ -2330,6 +2627,306 @@
         "summary": "Delete a product image",
         "tags": [
           "admin catalog"
+        ]
+      }
+    },
+    "/v1/products": {
+      "get": {
+        "operationId": "searchProducts",
+        "parameters": [
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Free text (typo tolerant, English and Arabic)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "sofas-armchairs",
+              "type": "string"
+            }
+          },
+          {
+            "name": "minPriceMinor",
+            "required": false,
+            "in": "query",
+            "description": "Minimum price in minor units (fils), inclusive",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "maxPriceMinor",
+            "required": false,
+            "in": "query",
+            "description": "Maximum price in minor units (fils), inclusive",
+            "schema": {
+              "example": 300000,
+              "type": "number"
+            }
+          },
+          {
+            "name": "minWidthMm",
+            "required": false,
+            "in": "query",
+            "description": "Width range in mm, inclusive",
+            "schema": {
+              "example": 1800,
+              "type": "number"
+            }
+          },
+          {
+            "name": "maxWidthMm",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 2200,
+              "type": "number"
+            }
+          },
+          {
+            "name": "minDepthMm",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "maxDepthMm",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "minHeightMm",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "maxHeightMm",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "colours",
+            "required": false,
+            "in": "query",
+            "description": "Comma-separated",
+            "schema": {
+              "example": "grey,beige",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "materials",
+            "required": false,
+            "in": "query",
+            "description": "Comma-separated",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "styles",
+            "required": false,
+            "in": "query",
+            "description": "Style tags, comma-separated",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "inStock",
+            "required": false,
+            "in": "query",
+            "description": "Only variants in stock",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "has3d",
+            "required": false,
+            "in": "query",
+            "description": "Only variants with an approved 3D model",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "relevance",
+              "type": "string",
+              "enum": [
+                "relevance",
+                "price_asc",
+                "price_desc",
+                "newest"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 48,
+              "default": 24,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResultDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Search and filter published products (one result per product, best-matching variant)",
+        "tags": [
+          "storefront"
+        ]
+      }
+    },
+    "/v1/products/suggest": {
+      "get": {
+        "operationId": "suggestProducts",
+        "parameters": [
+          {
+            "name": "q",
+            "required": true,
+            "in": "query",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SuggestionDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Search-as-you-type suggestions",
+        "tags": [
+          "storefront"
+        ]
+      }
+    },
+    "/v1/products/sitemap": {
+      "get": {
+        "operationId": "productSitemap",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SitemapEntryDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Slugs of all published products, for the sitemap",
+        "tags": [
+          "storefront"
+        ]
+      }
+    },
+    "/v1/products/{slug}": {
+      "get": {
+        "operationId": "getProductBySlug",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicProductDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A published product by slug",
+        "tags": [
+          "storefront"
         ]
       }
     }
@@ -3147,6 +3744,100 @@
           "placement"
         ]
       },
+      "CreateCategoryDto": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string",
+            "example": "kids-beds",
+            "description": "URL slug; cannot be changed later"
+          },
+          "nameEn": {
+            "type": "string"
+          },
+          "nameAr": {
+            "type": "string"
+          },
+          "placement": {
+            "type": "string",
+            "enum": [
+              "floor",
+              "wall",
+              "ceiling",
+              "on_surface",
+              "outdoor"
+            ]
+          },
+          "parentId": {
+            "type": "string",
+            "nullable": true
+          },
+          "sortOrder": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "slug",
+          "nameEn",
+          "nameAr",
+          "placement"
+        ]
+      },
+      "UpdateCategoryDto": {
+        "type": "object",
+        "properties": {
+          "nameEn": {
+            "type": "string"
+          },
+          "nameAr": {
+            "type": "string"
+          },
+          "placement": {
+            "type": "string",
+            "enum": [
+              "floor",
+              "wall",
+              "ceiling",
+              "on_surface",
+              "outdoor"
+            ]
+          },
+          "parentId": {
+            "type": "string",
+            "nullable": true
+          },
+          "sortOrder": {
+            "type": "number"
+          }
+        }
+      },
+      "ReorderCategoriesDto": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "description": "All category ids in the new order",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "ids"
+        ]
+      },
+      "ReindexResultDto": {
+        "type": "object",
+        "properties": {
+          "documents": {
+            "type": "number",
+            "description": "Variant documents indexed"
+          }
+        },
+        "required": [
+          "documents"
+        ]
+      },
       "ProductSummaryDto": {
         "type": "object",
         "properties": {
@@ -3850,6 +4541,399 @@
             "type": "number"
           }
         }
+      },
+      "ProductCardDto": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "titleEn": {
+            "type": "string"
+          },
+          "titleAr": {
+            "type": "string"
+          },
+          "categorySlug": {
+            "type": "string"
+          },
+          "variantId": {
+            "type": "string",
+            "description": "The best-matching variant"
+          },
+          "priceMinor": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "widthMm": {
+            "type": "number"
+          },
+          "depthMm": {
+            "type": "number"
+          },
+          "heightMm": {
+            "type": "number"
+          },
+          "inStock": {
+            "type": "boolean"
+          },
+          "has3d": {
+            "type": "boolean"
+          },
+          "imageUrl": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "productId",
+          "slug",
+          "titleEn",
+          "titleAr",
+          "categorySlug",
+          "variantId",
+          "priceMinor",
+          "currency",
+          "widthMm",
+          "depthMm",
+          "heightMm",
+          "inStock",
+          "has3d",
+          "imageUrl"
+        ]
+      },
+      "FacetValueDto": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string"
+          },
+          "count": {
+            "type": "number",
+            "description": "Matching variants"
+          }
+        },
+        "required": [
+          "value",
+          "count"
+        ]
+      },
+      "SearchFacetsDto": {
+        "type": "object",
+        "properties": {
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FacetValueDto"
+            }
+          },
+          "colours": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FacetValueDto"
+            }
+          },
+          "materials": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FacetValueDto"
+            }
+          },
+          "styles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FacetValueDto"
+            }
+          }
+        },
+        "required": [
+          "categories",
+          "colours",
+          "materials",
+          "styles"
+        ]
+      },
+      "RangeDto": {
+        "type": "object",
+        "properties": {
+          "min": {
+            "type": "number"
+          },
+          "max": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "min",
+          "max"
+        ]
+      },
+      "SearchResultDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductCardDto"
+            }
+          },
+          "total": {
+            "type": "number",
+            "description": "Matching products"
+          },
+          "page": {
+            "type": "number"
+          },
+          "pageSize": {
+            "type": "number"
+          },
+          "totalPages": {
+            "type": "number"
+          },
+          "facets": {
+            "$ref": "#/components/schemas/SearchFacetsDto"
+          },
+          "priceRange": {
+            "nullable": true,
+            "description": "Price range of matches (minor units)",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RangeDto"
+              }
+            ]
+          },
+          "widthRange": {
+            "nullable": true,
+            "description": "Width range of matches (mm)",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RangeDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize",
+          "totalPages",
+          "facets",
+          "priceRange",
+          "widthRange"
+        ]
+      },
+      "SuggestionDto": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "titleEn": {
+            "type": "string"
+          },
+          "titleAr": {
+            "type": "string"
+          },
+          "categorySlug": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "titleEn",
+          "titleAr",
+          "categorySlug"
+        ]
+      },
+      "SitemapEntryDto": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "slug",
+          "updatedAt"
+        ]
+      },
+      "PublicVariantDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "nameEn": {
+            "type": "string"
+          },
+          "nameAr": {
+            "type": "string"
+          },
+          "priceMinor": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "stock": {
+            "type": "number"
+          },
+          "widthMm": {
+            "type": "number"
+          },
+          "depthMm": {
+            "type": "number"
+          },
+          "heightMm": {
+            "type": "number"
+          },
+          "seatHeightMm": {
+            "type": "number",
+            "nullable": true
+          },
+          "weightG": {
+            "type": "number",
+            "nullable": true
+          },
+          "colour": {
+            "type": "string",
+            "nullable": true
+          },
+          "material": {
+            "type": "string",
+            "nullable": true
+          },
+          "modelUrls": {
+            "description": "Approved 3D model LODs (empty = none yet)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "sku",
+          "nameEn",
+          "nameAr",
+          "priceMinor",
+          "currency",
+          "stock",
+          "widthMm",
+          "depthMm",
+          "heightMm",
+          "seatHeightMm",
+          "weightG",
+          "colour",
+          "material",
+          "modelUrls"
+        ]
+      },
+      "PublicProductDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "category": {
+            "$ref": "#/components/schemas/CategoryDto"
+          },
+          "titleEn": {
+            "type": "string"
+          },
+          "titleAr": {
+            "type": "string"
+          },
+          "descriptionEn": {
+            "type": "string"
+          },
+          "descriptionAr": {
+            "type": "string"
+          },
+          "brand": {
+            "type": "string",
+            "nullable": true
+          },
+          "placement": {
+            "type": "string",
+            "enum": [
+              "floor",
+              "wall",
+              "ceiling",
+              "on_surface",
+              "outdoor"
+            ]
+          },
+          "styleTags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "colours": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "materials": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "variants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicVariantDto"
+            }
+          },
+          "media": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MediaDto"
+            }
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "category",
+          "titleEn",
+          "titleAr",
+          "descriptionEn",
+          "descriptionAr",
+          "brand",
+          "placement",
+          "styleTags",
+          "colours",
+          "materials",
+          "variants",
+          "media",
+          "updatedAt"
+        ]
       }
     }
   }

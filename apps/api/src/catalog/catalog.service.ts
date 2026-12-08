@@ -17,18 +17,21 @@ import type {
   ProductVariant,
 } from "../generated/prisma/client.js";
 import { PrismaService } from "../prisma/prisma.service.js";
+import { SearchService } from "../search/search.service.js";
 import { type AssetOutcome, AssetJobs } from "../queue/asset-jobs.js";
 import { type StoredObject, StorageService } from "../storage/storage.service.js";
 import { detectImageType, isGlb } from "../storage/file-type.js";
 import type {
   AssetDto,
   CategoryDto,
+  CreateCategoryDto,
   CreateProductDto,
   CreateVariantDto,
   ListProductsQueryDto,
   MediaDto,
   ProductDto,
   ProductListDto,
+  UpdateCategoryDto,
   UpdateProductDto,
   UpdateVariantDto,
   VariantDto,
@@ -164,6 +167,7 @@ export class CatalogService implements OnApplicationBootstrap {
     private readonly prisma: PrismaService,
     private readonly storage: StorageService,
     private readonly jobs: AssetJobs,
+    private readonly search: SearchService,
   ) {
     this.jobs.onResult((assetId, outcome) => this.recordOutcome(assetId, outcome));
   }
@@ -193,6 +197,59 @@ export class CatalogService implements OnApplicationBootstrap {
       orderBy: [{ sortOrder: "asc" }, { nameEn: "asc" }],
     });
     return rows.map(toCategoryDto);
+  }
+
+  async createCategory(dto: CreateCategoryDto): Promise<CategoryDto> {
+    if (dto.parentId) await this.assertCategory(dto.parentId);
+    const max = await this.prisma.category.aggregate({ _max: { sortOrder: true } });
+    const created = await this.prisma.category.create({
+      data: {
+        slug: dto.slug,
+        nameEn: dto.nameEn,
+        nameAr: dto.nameAr,
+        placement: dto.placement,
+        parentId: dto.parentId ?? null,
+        sortOrder: dto.sortOrder ?? (max._max.sortOrder ?? 0) + 1,
+      },
+    });
+    return toCategoryDto(created);
+  }
+
+  async updateCategory(id: string, dto: UpdateCategoryDto): Promise<CategoryDto> {
+    if (dto.parentId === id) throw new BadRequestException("A category cannot be its own parent");
+    if (dto.parentId) await this.assertCategory(dto.parentId);
+    const updated = await this.prisma.category.update({ where: { id }, data: dto });
+    return toCategoryDto(updated);
+  }
+
+  async reorderCategories(ids: string[]): Promise<CategoryDto[]> {
+    const [matching, total] = await Promise.all([
+      this.prisma.category.count({ where: { id: { in: ids } } }),
+      this.prisma.category.count(),
+    ]);
+    if (new Set(ids).size !== ids.length || matching !== ids.length || ids.length !== total) {
+      throw new BadRequestException("Send every category id exactly once");
+    }
+    await this.prisma.$transaction(
+      ids.map((id, i) =>
+        this.prisma.category.update({ where: { id }, data: { sortOrder: i + 1 } }),
+      ),
+    );
+    return this.categories();
+  }
+
+  async deleteCategory(id: string): Promise<void> {
+    const category = await this.prisma.category.findUnique({
+      where: { id },
+      include: { _count: { select: { products: true, children: true } } },
+    });
+    if (!category) throw new NotFoundException("Category not found");
+    if (category._count.products > 0 || category._count.children > 0) {
+      throw new ConflictException(
+        "Move its products and sub-categories before deleting this category",
+      );
+    }
+    await this.prisma.category.delete({ where: { id } });
   }
 
   // ---------------------------------------------------------------------------
@@ -330,6 +387,7 @@ export class CatalogService implements OnApplicationBootstrap {
           : {}),
       },
     });
+    await this.search.reindexProduct(id);
     return this.getProduct(id);
   }
 
@@ -368,6 +426,7 @@ export class CatalogService implements OnApplicationBootstrap {
         sortOrder: dto.sortOrder ?? 0,
       },
     });
+    await this.search.reindexProduct(productId);
     return this.getProduct(productId);
   }
 
@@ -411,12 +470,18 @@ export class CatalogService implements OnApplicationBootstrap {
     if (resized && latest) {
       await this.startProcessing(variantId, latest.sourceKey, latest.sourceBytes, dims, actorId);
     }
+    await this.search.reindexProduct(current.productId);
     return this.getProduct(current.productId);
   }
 
   async deleteVariant(variantId: string): Promise<void> {
-    const result = await this.prisma.productVariant.deleteMany({ where: { id: variantId } });
-    if (result.count === 0) throw new NotFoundException("Variant not found");
+    const variant = await this.prisma.productVariant.findUnique({
+      where: { id: variantId },
+      select: { productId: true },
+    });
+    if (!variant) throw new NotFoundException("Variant not found");
+    await this.prisma.productVariant.delete({ where: { id: variantId } });
+    await this.search.reindexProduct(variant.productId);
   }
 
   // ---------------------------------------------------------------------------
@@ -490,12 +555,12 @@ export class CatalogService implements OnApplicationBootstrap {
 
   /** Records a worker outcome. Activates the model only if the variant still has the size it was checked against. */
   async recordOutcome(assetId: string, outcome: AssetOutcome): Promise<void> {
-    await this.prisma.$transaction(async (tx) => {
+    const activatedFor = await this.prisma.$transaction(async (tx): Promise<string | null> => {
       const asset = await tx.asset3D.findUnique({
         where: { id: assetId },
         include: { variant: true },
       });
-      if (!asset || asset.status !== "processing") return; // unknown or already recorded
+      if (!asset || asset.status !== "processing") return null; // unknown or already recorded
 
       if (outcome.kind === "failed") {
         await tx.asset3D.update({
@@ -506,7 +571,7 @@ export class CatalogService implements OnApplicationBootstrap {
             processedAt: new Date(),
           },
         });
-        return;
+        return null;
       }
       const { result } = outcome;
       await tx.asset3D.update({
@@ -531,8 +596,12 @@ export class CatalogService implements OnApplicationBootstrap {
         v.heightMm === asset.declaredHeightMm;
       if (result.status === "ready" && sameSize) {
         await tx.productVariant.update({ where: { id: v.id }, data: { activeAssetId: assetId } });
+        return v.productId;
       }
+      return null;
     });
+    // "Has 3D" is a search facet.
+    if (activatedFor) await this.search.reindexProduct(activatedFor);
   }
 
   /** A processed model for the planner/viewer. Only "ready" assets are served. */
@@ -571,12 +640,18 @@ export class CatalogService implements OnApplicationBootstrap {
         sortOrder: count,
       },
     });
+    await this.search.reindexProduct(productId);
     return this.getProduct(productId);
   }
 
   async deleteMedia(mediaId: string): Promise<void> {
-    const result = await this.prisma.productMedia.deleteMany({ where: { id: mediaId } });
-    if (result.count === 0) throw new NotFoundException("Image not found");
+    const media = await this.prisma.productMedia.findUnique({
+      where: { id: mediaId },
+      select: { productId: true },
+    });
+    if (!media) throw new NotFoundException("Image not found");
+    await this.prisma.productMedia.delete({ where: { id: mediaId } });
+    await this.search.reindexProduct(media.productId);
   }
 
   async media(mediaId: string): Promise<StoredObject> {

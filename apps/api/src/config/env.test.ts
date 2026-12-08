@@ -8,6 +8,7 @@ const base = {
   JWT_ACCESS_SECRET: "y".repeat(32),
   S3_ACCESS_KEY: "k",
   S3_SECRET_KEY: "s",
+  MEILI_MASTER_KEY: "m".repeat(16),
 };
 
 describe("validateEnv", () => {

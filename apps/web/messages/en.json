@@ -23,7 +23,8 @@
     "intro": "Plan every room in 2D and 3D with real products from many vendors, let AI suggest designs within your budget, walk through the result and buy everything in one cart.",
     "startPlanner": "Start designing",
     "browse": "Browse products",
-    "comingSoon": "The catalog opens in Sprint 4."
+    "shopByCategory": "Shop by category",
+    "newIn": "New in"
   },
   "planner": {
     "title": "Home planner",
@@ -37,7 +38,8 @@
   "admin": {
     "title": "Admin console",
     "navVendors": "Vendor applications",
-    "navProducts": "Products"
+    "navProducts": "Products",
+    "navCategories": "Categories"
   },
   "footer": {
     "rights": "© {year} HomeCraft. All rights reserved.",
@@ -84,7 +86,8 @@
     "invitationOtherEmail": "This invitation was sent to a different email address. Sign in with that email to accept it.",
     "skuTaken": "This SKU is already used by another variant.",
     "glbOnly": "Upload a single binary glTF file (.glb).",
-    "publishNeedsVariant": "Add at least one variant before publishing."
+    "publishNeedsVariant": "Add at least one variant before publishing.",
+    "categoryInUse": "This category still has products or sub-categories. Move them first."
   },
   "auth": {
     "checkingSession": "Checking your session…",
@@ -333,6 +336,68 @@
         "rejected": "Rejected",
         "failed": "Failed"
       }
-    }
+    },
+    "categoriesTitle": "Categories",
+    "categoriesIntro": "Categories are data: rename them, set where their products go in the planner, and order the menu.",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "nameEn": "Name (English)",
+    "nameAr": "Name (Arabic)",
+    "slug": "URL slug",
+    "slugHint": "Lower-case words joined by dashes. Cannot be changed later.",
+    "addCategory": "Add category",
+    "categoryAdded": "Category added.",
+    "confirmDeleteCategory": "Delete this category?"
+  },
+  "store": {
+    "badge3d": "3D",
+    "outOfStock": "Out of stock",
+    "inStockCount": "In stock ({count} available)",
+    "filters": "Filters",
+    "sortLabel": "Sort by",
+    "sort": {
+      "relevance": "Best match",
+      "price_asc": "Price: low to high",
+      "price_desc": "Price: high to low",
+      "newest": "Newest"
+    },
+    "min": "min",
+    "max": "max",
+    "price": "Price",
+    "width": "Width",
+    "depth": "Depth",
+    "height": "Height",
+    "seatHeight": "Seat height",
+    "weight": "Weight",
+    "applyFilters": "Apply",
+    "availability": "Availability",
+    "inStockOnly": "In stock only",
+    "with3dOnly": "With 3D model",
+    "colours": "Colour",
+    "materials": "Material",
+    "styles": "Style",
+    "clearFilters": "Clear all filters",
+    "resultCount": "{count, plural, =0 {No products} one {# product} other {# products}}",
+    "unavailable": "Products could not be loaded right now. Please try again shortly.",
+    "noResults": "No products match these filters. Try widening the size or price range.",
+    "pagination": "Pages",
+    "searchLabel": "Search products",
+    "searchPlaceholder": "Search sofas, lamps, rugs…",
+    "searchTitle": "Search",
+    "resultsFor": "Results for “{q}”",
+    "categoryDescription": "{name} with exact dimensions and 3D models. Design your room at true scale and buy it all in one cart.",
+    "viewerLabel": "3D view of {title} with its dimensions",
+    "noModelYet": "3D model coming soon: shown as a box at its exact size.",
+    "chooseVariant": "Choose an option",
+    "addToCart": "Add to cart",
+    "addToDesign": "Add to my design",
+    "cartComingSoon": "Checkout opens in a coming release",
+    "designComingSoon": "The planner opens in a coming release",
+    "comingSoonNote": "Cart and the room planner are coming soon.",
+    "dimensions": "Dimensions",
+    "units": "Units",
+    "description": "Description",
+    "breadcrumb": "Breadcrumb",
+    "home": "Home"
   }
 }

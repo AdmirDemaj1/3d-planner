@@ -1,25 +1,55 @@
+import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
-import { LAUNCH_CATEGORY_SLUGS, type LaunchCategorySlug } from "@/lib/launch-categories";
+import { Listing } from "@/components/store/listing";
+import { LAUNCH_CATEGORY_SLUGS } from "@/lib/launch-categories";
+import { alternates, getCategories } from "@/lib/server-api";
+import type { UrlParams } from "@/lib/search-params";
 
-function isLaunchCategory(slug: string): slug is LaunchCategorySlug {
-  return (LAUNCH_CATEGORY_SLUGS as readonly string[]).includes(slug);
+type Params = Promise<{ locale: string; slug: string }>;
+
+/** Category name from the API (categories are data); falls back to the launch list if the API is down. */
+async function resolveCategory(slug: string, locale: string): Promise<string | null> {
+  const categories = await getCategories();
+  if (categories) {
+    const c = categories.find((x) => x.slug === slug);
+    return c ? (locale === "ar" ? c.nameAr : c.nameEn) : null;
+  }
+  if (!(LAUNCH_CATEGORY_SLUGS as readonly string[]).includes(slug)) return null;
+  const t = await getTranslations({ locale, namespace: "categories" });
+  return t(slug as (typeof LAUNCH_CATEGORY_SLUGS)[number]);
 }
 
-/** Placeholder category page; listing, filters and sort arrive in Sprint 4. */
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const { locale, slug } = await params;
+  const name = await resolveCategory(slug, locale);
+  if (!name) return {};
+  const t = await getTranslations({ locale, namespace: "store" });
+  return {
+    title: name,
+    description: t("categoryDescription", { name }),
+    alternates: alternates(`/c/${slug}`, locale),
+  };
+}
+
 export default async function CategoryPage({
   params,
+  searchParams,
 }: {
-  params: Promise<{ locale: string; slug: string }>;
+  params: Params;
+  searchParams: Promise<UrlParams>;
 }) {
   const { locale, slug } = await params;
   setRequestLocale(locale);
-  if (!isLaunchCategory(slug)) notFound();
-  const t = await getTranslations();
+  const name = await resolveCategory(slug, locale);
+  if (!name) notFound();
   return (
-    <section className="mx-auto max-w-6xl px-4 py-12">
-      <h1 className="text-3xl font-semibold">{t(`categories.${slug}`)}</h1>
-      <p className="mt-2 text-muted-foreground">{t("home.comingSoon")}</p>
-    </section>
+    <Listing
+      heading={name}
+      params={await searchParams}
+      category={slug}
+      basePath={`/c/${slug}`}
+      locale={locale}
+    />
   );
 }

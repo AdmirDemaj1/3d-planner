@@ -465,6 +465,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a category */
+        post: operations["adminCreateCategory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/categories/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete an empty category */
+        delete: operations["adminDeleteCategory"];
+        options?: never;
+        head?: never;
+        /** Rename a category or change its placement rule */
+        patch: operations["adminUpdateCategory"];
+        trace?: never;
+    };
+    "/v1/admin/categories/reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Set the menu order of all categories */
+        post: operations["adminReorderCategories"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/search/reindex": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rebuild the product search index from the database */
+        post: operations["adminReindexSearch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/products": {
         parameters: {
             query?: never;
@@ -599,6 +668,74 @@ export interface paths {
         post?: never;
         /** Delete a product image */
         delete: operations["adminDeleteMedia"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search and filter published products (one result per product, best-matching variant) */
+        get: operations["searchProducts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/products/suggest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search-as-you-type suggestions */
+        get: operations["suggestProducts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/products/sitemap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Slugs of all published products, for the sitemap */
+        get: operations["productSitemap"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/products/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A published product by slug */
+        get: operations["getProductBySlug"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -833,6 +970,35 @@ export interface components {
             sortOrder: number;
             /** @enum {string} */
             placement: "floor" | "wall" | "ceiling" | "on_surface" | "outdoor";
+        };
+        CreateCategoryDto: {
+            /**
+             * @description URL slug; cannot be changed later
+             * @example kids-beds
+             */
+            slug: string;
+            nameEn: string;
+            nameAr: string;
+            /** @enum {string} */
+            placement: "floor" | "wall" | "ceiling" | "on_surface" | "outdoor";
+            parentId?: string | null;
+            sortOrder?: number;
+        };
+        UpdateCategoryDto: {
+            nameEn?: string;
+            nameAr?: string;
+            /** @enum {string} */
+            placement?: "floor" | "wall" | "ceiling" | "on_surface" | "outdoor";
+            parentId?: string | null;
+            sortOrder?: number;
+        };
+        ReorderCategoriesDto: {
+            /** @description All category ids in the new order */
+            ids: string[];
+        };
+        ReindexResultDto: {
+            /** @description Variant documents indexed */
+            documents: number;
         };
         ProductSummaryDto: {
             id: string;
@@ -1086,6 +1252,99 @@ export interface components {
             /** @example fabric */
             material?: string;
             sortOrder?: number;
+        };
+        ProductCardDto: {
+            productId: string;
+            slug: string;
+            titleEn: string;
+            titleAr: string;
+            categorySlug: string;
+            /** @description The best-matching variant */
+            variantId: string;
+            priceMinor: number;
+            currency: string;
+            widthMm: number;
+            depthMm: number;
+            heightMm: number;
+            inStock: boolean;
+            has3d: boolean;
+            imageUrl: string | null;
+        };
+        FacetValueDto: {
+            value: string;
+            /** @description Matching variants */
+            count: number;
+        };
+        SearchFacetsDto: {
+            categories: components["schemas"]["FacetValueDto"][];
+            colours: components["schemas"]["FacetValueDto"][];
+            materials: components["schemas"]["FacetValueDto"][];
+            styles: components["schemas"]["FacetValueDto"][];
+        };
+        RangeDto: {
+            min: number;
+            max: number;
+        };
+        SearchResultDto: {
+            items: components["schemas"]["ProductCardDto"][];
+            /** @description Matching products */
+            total: number;
+            page: number;
+            pageSize: number;
+            totalPages: number;
+            facets: components["schemas"]["SearchFacetsDto"];
+            /** @description Price range of matches (minor units) */
+            priceRange: components["schemas"]["RangeDto"] | null;
+            /** @description Width range of matches (mm) */
+            widthRange: components["schemas"]["RangeDto"] | null;
+        };
+        SuggestionDto: {
+            slug: string;
+            titleEn: string;
+            titleAr: string;
+            categorySlug: string;
+        };
+        SitemapEntryDto: {
+            slug: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        PublicVariantDto: {
+            id: string;
+            sku: string;
+            nameEn: string;
+            nameAr: string;
+            priceMinor: number;
+            currency: string;
+            stock: number;
+            widthMm: number;
+            depthMm: number;
+            heightMm: number;
+            seatHeightMm: number | null;
+            weightG: number | null;
+            colour: string | null;
+            material: string | null;
+            /** @description Approved 3D model LODs (empty = none yet) */
+            modelUrls: string[];
+        };
+        PublicProductDto: {
+            id: string;
+            slug: string;
+            category: components["schemas"]["CategoryDto"];
+            titleEn: string;
+            titleAr: string;
+            descriptionEn: string;
+            descriptionAr: string;
+            brand: string | null;
+            /** @enum {string} */
+            placement: "floor" | "wall" | "ceiling" | "on_surface" | "outdoor";
+            styleTags: string[];
+            colours: string[];
+            materials: string[];
+            variants: components["schemas"]["PublicVariantDto"][];
+            media: components["schemas"]["MediaDto"][];
+            /** Format: date-time */
+            updatedAt: string;
         };
     };
     responses: never;
@@ -2168,6 +2427,212 @@ export interface operations {
             };
         };
     };
+    adminCreateCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCategoryDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Slug already exists */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    adminDeleteCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    adminUpdateCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCategoryDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    adminReorderCategories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderCategoriesDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryDto"][];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    adminReindexSearch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReindexResultDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     adminListProducts: {
         parameters: {
             query?: {
@@ -2627,6 +3092,122 @@ export interface operations {
                 };
             };
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    searchProducts: {
+        parameters: {
+            query?: {
+                /** @description Free text (typo tolerant, English and Arabic) */
+                q?: string;
+                category?: string;
+                /** @description Minimum price in minor units (fils), inclusive */
+                minPriceMinor?: number;
+                /** @description Maximum price in minor units (fils), inclusive */
+                maxPriceMinor?: number;
+                /** @description Width range in mm, inclusive */
+                minWidthMm?: number;
+                maxWidthMm?: number;
+                minDepthMm?: number;
+                maxDepthMm?: number;
+                minHeightMm?: number;
+                maxHeightMm?: number;
+                /** @description Comma-separated */
+                colours?: string[];
+                /** @description Comma-separated */
+                materials?: string[];
+                /** @description Style tags, comma-separated */
+                styles?: string[];
+                /** @description Only variants in stock */
+                inStock?: boolean;
+                /** @description Only variants with an approved 3D model */
+                has3d?: boolean;
+                sort?: "relevance" | "price_asc" | "price_desc" | "newest";
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchResultDto"];
+                };
+            };
+        };
+    };
+    suggestProducts: {
+        parameters: {
+            query: {
+                q: unknown;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuggestionDto"][];
+                };
+            };
+        };
+    };
+    productSitemap: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SitemapEntryDto"][];
+                };
+            };
+        };
+    };
+    getProductBySlug: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicProductDto"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

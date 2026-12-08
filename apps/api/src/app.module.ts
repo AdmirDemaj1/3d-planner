@@ -9,7 +9,9 @@ import { validateEnv } from "./config/env.js";
 import { HealthModule } from "./health/health.module.js";
 import { NotificationsModule } from "./notifications/notifications.module.js";
 import { PrismaModule } from "./prisma/prisma.module.js";
+import { SearchModule } from "./search/search.module.js";
 import { StorageModule } from "./storage/storage.module.js";
+import { StorefrontModule } from "./storefront/storefront.module.js";
 import { UsersModule } from "./users/users.module.js";
 import { VendorsModule } from "./vendors/vendors.module.js";
 
@@ -27,12 +29,14 @@ import { VendorsModule } from "./vendors/vendors.module.js";
     AuditModule,
     NotificationsModule,
     StorageModule,
+    SearchModule,
     AiModule,
     HealthModule,
     AuthModule,
     UsersModule,
     VendorsModule,
     CatalogModule,
+    StorefrontModule,
   ],
 })
 export class AppModule {}

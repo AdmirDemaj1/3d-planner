@@ -8,6 +8,7 @@ import { AppModule } from "../src/app.module.js";
 import { configureApp } from "../src/bootstrap.js";
 import { PrismaService } from "../src/prisma/prisma.service.js";
 import { AssetJobs } from "../src/queue/asset-jobs.js";
+import { SearchService } from "../src/search/search.service.js";
 
 const prisma = {
   ping: vi.fn(),
@@ -27,6 +28,8 @@ describe("API (e2e)", () => {
       .useValue(ai)
       .overrideProvider(AssetJobs)
       .useValue({ enqueue: vi.fn(), onResult: vi.fn(), lookup: vi.fn() })
+      .overrideProvider(SearchService)
+      .useValue({ onApplicationBootstrap: vi.fn(), reindexProduct: vi.fn() })
       .compile();
     app = moduleRef.createNestApplication({ logger: false });
     configureApp(app);

@@ -23,9 +23,12 @@ features) build on one model.
 - 256 random bits, stored as a SHA-256 hash in `refresh_tokens`.
 - Delivered as an `hc_rt` cookie: `HttpOnly`, `SameSite=Lax`, `Path=/v1/auth`, and `Secure` in
   staging and production.
-- **Rotated on every use.** Presenting an already-rotated token more than 30 s later revokes the
-  whole token family and writes `auth.refresh_reuse_detected` to the audit log. Within 30 s it is
-  treated as a race between two tabs.
+- **Rotated on every use.** A rotated token presented again **within 30 s** gets a fresh token in
+  the same family ("rotation overlap"). This covers two tabs, and a reload that aborted the
+  response carrying the new cookie. **Later** reuse revokes the whole family and writes
+  `auth.refresh_reuse_detected` to the audit log. A failed refresh never clears the cookie, so a
+  losing concurrent request cannot delete the winner's fresh cookie (updated in Sprint 4, after
+  repeated e2e runs exposed both races).
 - Refresh and logout also reject requests whose `Origin` is not in `WEB_ORIGIN` (CSRF defence in
   depth, on top of SameSite).
 

@@ -37,6 +37,12 @@ export const envSchema = z.object({
   // --- Queues ---
   REDIS_URL: z.string().default("redis://localhost:6379"),
 
+  // --- Search (Meilisearch). Only the API talks to it; the browser never does. ---
+  MEILI_URL: z.url().default("http://localhost:7700"),
+  MEILI_MASTER_KEY: z.string().min(16, "MEILI_MASTER_KEY must be at least 16 characters"),
+  /** Prefix for index names, so environments/tests can share one Meilisearch. */
+  MEILI_INDEX_PREFIX: z.string().default(""),
+
   // --- Email ---
   /** SMTP connection URL. Locally this is Mailpit (smtp://localhost:1025). */
   SMTP_URL: z.string().default("smtp://localhost:1025"),

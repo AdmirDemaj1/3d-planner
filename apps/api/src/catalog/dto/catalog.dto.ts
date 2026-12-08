@@ -528,3 +528,88 @@ export class ListProductsQueryDto {
   @Max(100)
   pageSize?: number;
 }
+
+// ---------------------------------------------------------------------------
+// Category management (admin)
+// ---------------------------------------------------------------------------
+
+export class CreateCategoryDto {
+  @ApiProperty({ example: "kids-beds", description: "URL slug; cannot be changed later" })
+  @Matches(/^[a-z0-9]+(-[a-z0-9]+)*$/, {
+    message: "slug must be lower-case words joined by dashes",
+  })
+  @MaxLength(80)
+  slug!: string;
+
+  @ApiProperty()
+  @Transform(trim)
+  @IsString()
+  @Length(2, 80)
+  nameEn!: string;
+
+  @ApiProperty()
+  @Transform(trim)
+  @IsString()
+  @Length(2, 80)
+  nameAr!: string;
+
+  @ApiProperty({ enum: PLACEMENTS })
+  @IsIn(PLACEMENTS)
+  placement!: Placement;
+
+  @ApiPropertyOptional({ type: String, nullable: true })
+  @IsOptional()
+  @IsUUID()
+  parentId?: string | null;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  sortOrder?: number;
+}
+
+export class UpdateCategoryDto {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @Length(2, 80)
+  nameEn?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @Length(2, 80)
+  nameAr?: string;
+
+  @ApiPropertyOptional({ enum: PLACEMENTS })
+  @IsOptional()
+  @IsIn(PLACEMENTS)
+  placement?: Placement;
+
+  @ApiPropertyOptional({ type: String, nullable: true })
+  @IsOptional()
+  @IsUUID()
+  parentId?: string | null;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  sortOrder?: number;
+}
+
+export class ReorderCategoriesDto {
+  @ApiProperty({ type: [String], description: "All category ids in the new order" })
+  @IsArray()
+  @ArrayMaxSize(500)
+  @IsUUID("all", { each: true })
+  ids!: string[];
+}
+
+export class ReindexResultDto {
+  @ApiProperty({ description: "Variant documents indexed" })
+  documents!: number;
+}

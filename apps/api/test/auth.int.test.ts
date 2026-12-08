@@ -114,12 +114,15 @@ describe("auth (integration, real Postgres)", () => {
       expect(refreshCookie(res)).not.toBe(session.cookie);
     });
 
-    it("treats an immediate reuse as a benign race (401, family kept)", async () => {
+    it("rotation overlap: an immediate replay (e.g. aborted response) gets a fresh token, family kept", async () => {
       const session = await register(ctx);
       const first = await refresh(ctx, session.cookie);
       const newCookie = refreshCookie(first);
-      expect((await refresh(ctx, session.cookie)).status).toBe(401);
+      const replay = await refresh(ctx, session.cookie);
+      expect(replay.status).toBe(200);
+      expect(refreshCookie(replay)).not.toBe(newCookie);
       expect((await refresh(ctx, newCookie)).status).toBe(200);
+      expect((await refresh(ctx, refreshCookie(replay))).status).toBe(200);
     });
 
     it("revokes the whole family when a rotated token is replayed later (theft detection)", async () => {

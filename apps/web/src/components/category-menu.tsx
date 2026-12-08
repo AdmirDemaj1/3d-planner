@@ -4,13 +4,17 @@ import { ChevronDown } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "@/i18n/navigation";
-import { LAUNCH_CATEGORY_SLUGS } from "@/lib/launch-categories";
+
+export interface MenuCategory {
+  slug: string;
+  name: string;
+}
 
 /**
- * Category mega-menu (placeholder data until the catalog API lands in Sprint 4).
+ * Category mega-menu. Categories come from the API (server-rendered by SiteHeader).
  * Keyboard accessible: the button toggles, Escape closes and returns focus.
  */
-export function CategoryMenu() {
+export function CategoryMenu({ categories }: { categories: MenuCategory[] }) {
   const t = useTranslations();
   const [open, setOpen] = useState(false);
   const panelId = useId();
@@ -59,14 +63,14 @@ export function CategoryMenu() {
         className="absolute inset-x-0 top-full z-20 border-b border-border bg-background shadow-lg"
       >
         <ul className="mx-auto grid max-w-6xl grid-cols-1 gap-1 p-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-          {LAUNCH_CATEGORY_SLUGS.map((slug) => (
-            <li key={slug}>
+          {categories.map((c) => (
+            <li key={c.slug}>
               <Link
-                href={`/c/${slug}`}
+                href={`/c/${c.slug}`}
                 onClick={() => setOpen(false)}
                 className="block rounded-md px-3 py-2 text-sm hover:bg-muted"
               >
-                {t(`categories.${slug}`)}
+                {c.name}
               </Link>
             </li>
           ))}

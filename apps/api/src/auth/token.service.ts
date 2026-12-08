@@ -9,7 +9,11 @@ import { type AuthUser, ROLES, type Role } from "./roles.js";
 
 const ISSUER = "homecraft-api";
 const AUDIENCE = "homecraft";
-/** A rotated token presented again within this window is a benign race (two tabs), not theft. */
+/**
+ * Rotation overlap: a rotated token presented again within this window gets a fresh token in the
+ * same family. This covers benign races (two tabs, or a reload that aborted the response carrying
+ * the new cookie). Later reuse is treated as theft and revokes the family.
+ */
 const REUSE_GRACE_MS = 30_000;
 
 export function sha256(value: string): string {
@@ -109,16 +113,25 @@ export class TokenService {
     });
 
     if (claimed.count === 0) {
-      const usedAt = existing.usedAt ?? now;
-      if (now.getTime() - usedAt.getTime() > REUSE_GRACE_MS) {
-        await this.revokeFamily(existing.familyId);
-        await this.audit.record({
-          actorId: existing.userId,
-          action: "auth.refresh_reuse_detected",
-          entityType: "user",
-          entityId: existing.userId,
-        });
+      // Someone rotated this token already; re-read to see when.
+      const latest = await this.prisma.refreshToken.findUnique({ where: { id: existing.id } });
+      const usedAt = latest?.usedAt;
+      if (
+        latest &&
+        !latest.revokedAt &&
+        usedAt &&
+        now.getTime() - usedAt.getTime() <= REUSE_GRACE_MS
+      ) {
+        const refresh = await this.issueRefreshToken(existing.userId, existing.familyId);
+        return { userId: existing.userId, refresh };
       }
+      await this.revokeFamily(existing.familyId);
+      await this.audit.record({
+        actorId: existing.userId,
+        action: "auth.refresh_reuse_detected",
+        entityType: "user",
+        entityId: existing.userId,
+      });
       throw new UnauthorizedException("Session expired, please sign in again");
     }
 

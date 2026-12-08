@@ -13,6 +13,8 @@ const sharedEnv = {
   WEB_ORIGIN: "http://localhost:3000",
   GOOGLE_CLIENT_ID: "test-google-client-id",
   AUTH_RATE_LIMIT_PER_MINUTE: "10000",
+  MEILI_URL: "http://meili.invalid:7700",
+  MEILI_MASTER_KEY: "test-meili-master-key-0000",
 };
 
 // SWC (not esbuild) so decorator metadata is emitted — Nest's DI depends on it.

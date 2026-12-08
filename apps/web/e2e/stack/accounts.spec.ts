@@ -48,10 +48,11 @@ test.describe("Sprint 1: accounts, roles and vendor onboarding", () => {
     await expect(page).toHaveURL(/\/en\/sign-in\?next=%2Faccount/);
   });
 
-  test("anonymous visitors are sent to sign-in and come back afterwards", async ({ page }) => {
+  test("anonymous visitors are sent to sign-in and come back afterwards", async ({ browser }) => {
     const email = uniqueEmail("returning");
-    await signUpUi(page, email);
-    await page.context().clearCookies();
+    await signUpUi(await (await browser.newContext()).newPage(), email);
+    // A fresh browser (no cookies, no in-flight requests) visits a protected page.
+    const page = await (await browser.newContext()).newPage();
     await page.goto("/en/vendor/apply");
     await expect(page).toHaveURL(/\/en\/sign-in\?next=%2Fvendor%2Fapply/);
     await page.getByLabel("Email").fill(email);

@@ -12,6 +12,7 @@ import { configureApp } from "../../src/bootstrap.js";
 import { MailService } from "../../src/notifications/mail.service.js";
 import type { RenderedMail } from "../../src/notifications/templates.js";
 import { PrismaService } from "../../src/prisma/prisma.service.js";
+import { SearchService } from "../../src/search/search.service.js";
 import {
   type AssetOutcome,
   type AssetResultHandler,
@@ -115,6 +116,7 @@ export interface TestContext {
   storage: FakeStorage;
   oauthKeys: FakeOAuthKeys;
   jobs: FakeAssetJobs;
+  search: SearchService;
 }
 
 export async function createTestApp(): Promise<TestContext> {
@@ -147,6 +149,7 @@ export async function createTestApp(): Promise<TestContext> {
     storage,
     oauthKeys,
     jobs,
+    search: app.get(SearchService),
   };
 }
 

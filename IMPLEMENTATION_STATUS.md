@@ -16,6 +16,82 @@ _Last updated: 2026-12-08 · Plan: [`claude.md`](claude.md)_
 
 ---
 
+## Sprint 4 — what was built
+
+### BE (`apps/api`)
+
+- **Search** ([ADR 0009](docs/adr/0009-product-search.md)): Meilisearch index with **one document
+  per variant** of published products, collapsed per product with `distinct`. The combined
+  size + price filter therefore holds for a single real variant.
+  - Re-indexing runs after every catalog change; unpublishing removes the product.
+  - The index is created and configured on startup, and rebuilt if empty.
+  - `POST /v1/admin/search/reindex` rebuilds it on demand.
+- **Public storefront API** (with `Cache-Control: public, max-age=60, stale-while-revalidate=300`):
+  - `GET /v1/products`: text search (typo tolerant, English and Arabic); filters for category,
+    price, W/D/H mm ranges, colours, materials, styles, in stock and has 3D; sort by relevance,
+    price or newest; pagination; facets with counts; price and width ranges
+  - `GET /v1/products/suggest`: search-as-you-type
+  - `GET /v1/products/{slug}`: published products only, without internal asset reports
+  - `GET /v1/products/sitemap`
+- **Category management** (folded in from Sprint 3):
+  - add (the slug cannot change later), rename, change the placement rule
+  - reorder: the request must include every category exactly once
+  - delete only when the category is empty (409 otherwise)
+
+### FE (`apps/web`)
+
+- **Home page:** hero, category grid and "New in", all server-rendered.
+- **Header:** the category mega-menu now reads **from the API** (falling back to the launch list
+  if the API is down), plus a **search box with suggestions** (ARIA combobox, keyboard
+  navigation).
+- **Category and search pages:** server-rendered listing with a filter panel. Filters cover price
+  (AED) and width, depth and height (cm), plus availability, colour, material and style with
+  counts, and sorting and pagination. All filter state lives in the URL, which stays shareable;
+  the web converts cm/AED to mm/fils in one tested module.
+- **Product page:**
+  - variant picker (updates price, stock, dimensions and the 3D view)
+  - **dimensions table with a cm/inch toggle**
+  - 3D viewer with the W/D/H overlay, and a gallery
+  - "Add to cart" and "Add to my design" placeholders (Sprints 5 and 7)
+- **SEO:** per-page metadata, canonical and **hreflang** links, Open Graph, **schema.org Product
+  JSON-LD**, `sitemap.xml` (home, categories and products in both languages) and `robots.txt`
+  (private areas disallowed). Search pages are `noindex`.
+- **Admin:** a categories page (add, rename, placement, move up/down, delete).
+
+### Fixes along the way
+
+Found by repeating the full-stack suite:
+
+- **Refresh-token rotation overlap.** A rotated token replayed within 30 s (two tabs, or a reload
+  that aborted the response carrying the new cookie) now gets a fresh token instead of signing the
+  user out. Later reuse still revokes the whole family. [ADR 0007](docs/adr/0007-auth-sessions.md)
+  is updated.
+- **The sitemap is rendered per request.** A build-time render inside Docker cached an empty
+  sitemap for an hour.
+- Category reorder now rejects partial lists.
+
+### Sprint 4 acceptance criteria
+
+| Criterion                                                                    | Status                                                                                                                                                                                                                                                                                   |
+| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Filtering "Sofas, width 180–220 cm, under AED 3,000" returns correct results | ✅ API integration test against real Meilisearch: exactly the 3 matching sofas, excluding the over-wide, over-priced, mixed-variant, other-category and draft products. Full-stack e2e drives the same filter **through the filter UI** and checks the cards and the price-sorted order. |
+| Product pages are server-rendered and indexable                              | ✅ e2e fetches the raw HTML: title, canonical, hreflang, Product JSON-LD and content are present before any JavaScript runs; not `noindex`. The sitemap lists the pages.                                                                                                                 |
+| Both languages pass visual review                                            | ✅ Automated: Arabic listing renders RTL with Arabic names and plural forms. ⏳ A human visual review of the Arabic copy is still open (Q7).                                                                                                                                             |
+| Lighthouse budget: LCP < 2.5 s on product pages                              | ✅ Measured in e2e with a `PerformanceObserver`, locally against the production build. A full Lighthouse CI run is deferred with deployment.                                                                                                                                             |
+
+### Verification (2026-12-08)
+
+| Check                                                                | Result         |
+| -------------------------------------------------------------------- | -------------- |
+| `pnpm turbo run lint typecheck test build`                           | ✅ 29/29 tasks |
+| `apps/api` (unit + integration on real Postgres **and Meilisearch**) | ✅ 70 passed   |
+| `apps/web` unit                                                      | ✅ 13 passed   |
+| Web shell Playwright (no API, desktop + mobile)                      | ✅ 20 passed   |
+| Full-stack Playwright (Sprints 1, 2 and 4), **repeated 6×**          | ✅ 84/84       |
+| OpenAPI client regenerates without drift                             | ✅             |
+
+---
+
 ## Sprint 2 — what was built
 
 ### BE (`apps/api`)
@@ -377,11 +453,12 @@ _Last updated: 2026-12-08 · Plan: [`claude.md`](claude.md)_
 - Local machine note: an early compose run used the project name `3d-design`. Its unused Docker
   volumes (`3d-design_*`) can be removed with `docker volume rm` if wanted.
 
-## Next: Sprint 4 — storefront and search
+## Next: Sprint 5 — cart, checkout and orders (single merchant)
 
-- Meilisearch indexing on publish, with facets: category, price, colour, material, style and
-  dimension ranges
-- home page, category listing with filters, search
-- **product page** with gallery, variants, the 3D viewer and the dimensions table
-- category mega-menu read from the API
-- folded in from Sprint 3: admin category management
+- cart for guests and signed-in users, merged at sign-in; stock reservation
+- delivery address and delivery fee
+- checkout with Stripe (a single merchant, so no Connect split payouts while the single-vendor
+  scope holds)
+- idempotent webhooks
+- order status workflow, refunds and email notifications
+- order history, and admin order management
