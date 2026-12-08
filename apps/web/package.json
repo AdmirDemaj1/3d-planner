@@ -17,14 +17,17 @@
   "dependencies": {
     "@homecraft/api-client": "workspace:*",
     "@homecraft/geometry": "workspace:*",
+    "@homecraft/scene-schema": "workspace:*",
     "@homecraft/ui": "workspace:*",
     "@react-three/drei": "10.7.9",
     "@react-three/fiber": "9.8.2",
+    "konva": "10.13.0",
     "lucide-react": "1.88.0",
     "next": "16.5.0",
     "next-intl": "4.16.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "react-konva": "19.3.2",
     "three": "0.187.0",
     "zustand": "5.1.0"
   },

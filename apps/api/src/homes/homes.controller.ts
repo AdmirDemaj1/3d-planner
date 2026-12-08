@@ -1,0 +1,234 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Header,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Put,
+} from "@nestjs/common";
+import {
+  ApiBadRequestResponse,
+  ApiConflictResponse,
+  ApiCreatedResponse,
+  ApiNoContentResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from "@nestjs/swagger";
+import { Authenticated, CurrentUser, Public, Roles } from "../auth/decorators.js";
+import type { AuthUser } from "../auth/roles.js";
+import { ErrorResponse } from "../common/error-response.js";
+import {
+  CreateHomeDto,
+  CreateSampleDto,
+  DesignDto,
+  HomeDto,
+  SampleSummaryDto,
+  SaveResultDto,
+  SaveSampleSceneDto,
+  SaveSceneDto,
+  UpdateNameDto,
+  UpdateSampleDto,
+} from "./homes.dto.js";
+import { HomesService } from "./homes.service.js";
+
+@ApiTags("planner: samples")
+@Public()
+@Controller("samples")
+export class SamplesController {
+  constructor(private readonly homes: HomesService) {}
+
+  @Get()
+  @Header("Cache-Control", "public, max-age=60, stale-while-revalidate=300")
+  @ApiOperation({ summary: "Sample home plans to start from", operationId: "listSamples" })
+  @ApiOkResponse({ type: SampleSummaryDto, isArray: true })
+  list(): Promise<SampleSummaryDto[]> {
+    return this.homes.samples();
+  }
+
+  @Get(":slug")
+  @Header("Cache-Control", "public, max-age=60, stale-while-revalidate=300")
+  @ApiOperation({ summary: "One sample plan", operationId: "getSample" })
+  @ApiOkResponse({ type: SampleSummaryDto })
+  @ApiNotFoundResponse({ type: ErrorResponse })
+  get(@Param("slug") slug: string): Promise<SampleSummaryDto> {
+    return this.homes.sample(slug);
+  }
+}
+
+@ApiTags("admin: samples")
+@Roles("admin")
+@Controller("admin/samples")
+export class AdminSamplesController {
+  constructor(private readonly homes: HomesService) {}
+
+  @Get()
+  @ApiOperation({
+    summary: "All sample plans, including unpublished",
+    operationId: "adminListSamples",
+  })
+  @ApiOkResponse({ type: SampleSummaryDto, isArray: true })
+  list(): Promise<SampleSummaryDto[]> {
+    return this.homes.samples(true);
+  }
+
+  @Get(":slug")
+  @ApiOperation({ summary: "A sample plan (including unpublished)", operationId: "adminGetSample" })
+  @ApiOkResponse({ type: SampleSummaryDto })
+  get(@Param("slug") slug: string): Promise<SampleSummaryDto> {
+    return this.homes.sample(slug, true);
+  }
+
+  @Post()
+  @ApiOperation({
+    summary: "Create an empty (unpublished) sample plan",
+    operationId: "adminCreateSample",
+  })
+  @ApiCreatedResponse({ type: SampleSummaryDto })
+  @ApiConflictResponse({ type: ErrorResponse })
+  create(@Body() dto: CreateSampleDto): Promise<SampleSummaryDto> {
+    return this.homes.createSample(dto);
+  }
+
+  @Patch(":id")
+  @ApiOperation({
+    summary: "Rename, retype, publish or reorder a sample",
+    operationId: "adminUpdateSample",
+  })
+  @ApiOkResponse({ type: SampleSummaryDto })
+  update(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() dto: UpdateSampleDto,
+  ): Promise<SampleSummaryDto> {
+    return this.homes.updateSample(id, dto);
+  }
+
+  @Put(":id/scene")
+  @ApiOperation({
+    summary: "Save a sample's plan (validated)",
+    operationId: "adminSaveSampleScene",
+  })
+  @ApiOkResponse({ type: SaveResultDto })
+  @ApiBadRequestResponse({ type: ErrorResponse, description: "SCENE_INVALID" })
+  saveScene(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() dto: SaveSampleSceneDto,
+  ): Promise<SaveResultDto> {
+    return this.homes.saveSampleScene(id, dto.scene);
+  }
+
+  @Delete(":id")
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: "Delete a sample (homes copied from it keep their plan)",
+    operationId: "adminDeleteSample",
+  })
+  @ApiNoContentResponse()
+  async delete(@Param("id", ParseUUIDPipe) id: string): Promise<void> {
+    await this.homes.deleteSample(id);
+  }
+}
+
+@ApiTags("planner: homes")
+@Authenticated()
+@Controller("homes")
+export class HomesController {
+  constructor(private readonly homes: HomesService) {}
+
+  @Get()
+  @ApiOperation({ summary: "My homes, most recently edited first", operationId: "listHomes" })
+  @ApiOkResponse({ type: HomeDto, isArray: true })
+  list(@CurrentUser() user: AuthUser): Promise<HomeDto[]> {
+    return this.homes.listHomes(user.id);
+  }
+
+  @Post()
+  @ApiOperation({
+    summary: "Create a home from a sample plan or a blank plan",
+    operationId: "createHome",
+  })
+  @ApiCreatedResponse({ type: HomeDto })
+  @ApiNotFoundResponse({ type: ErrorResponse, description: "Unknown sample" })
+  create(@CurrentUser() user: AuthUser, @Body() dto: CreateHomeDto): Promise<HomeDto> {
+    return this.homes.createHome(user.id, dto);
+  }
+
+  @Get(":id")
+  @ApiOperation({ summary: "One of my homes", operationId: "getHome" })
+  @ApiOkResponse({ type: HomeDto })
+  @ApiNotFoundResponse({ type: ErrorResponse })
+  get(@CurrentUser() user: AuthUser, @Param("id", ParseUUIDPipe) id: string): Promise<HomeDto> {
+    return this.homes.getHome(user.id, id);
+  }
+
+  @Patch(":id")
+  @ApiOperation({ summary: "Rename a home", operationId: "renameHome" })
+  @ApiOkResponse({ type: HomeDto })
+  rename(
+    @CurrentUser() user: AuthUser,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() dto: UpdateNameDto,
+  ): Promise<HomeDto> {
+    return this.homes.renameHome(user.id, id, dto.name);
+  }
+
+  @Delete(":id")
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: "Delete a home and its designs", operationId: "deleteHome" })
+  @ApiNoContentResponse()
+  async delete(
+    @CurrentUser() user: AuthUser,
+    @Param("id", ParseUUIDPipe) id: string,
+  ): Promise<void> {
+    await this.homes.deleteHome(user.id, id);
+  }
+}
+
+@ApiTags("planner: designs")
+@Authenticated()
+@Controller("designs")
+export class DesignsController {
+  constructor(private readonly homes: HomesService) {}
+
+  @Get(":id")
+  @ApiOperation({ summary: "A design with its scene JSON", operationId: "getDesign" })
+  @ApiOkResponse({ type: DesignDto })
+  @ApiNotFoundResponse({ type: ErrorResponse })
+  get(@CurrentUser() user: AuthUser, @Param("id", ParseUUIDPipe) id: string): Promise<DesignDto> {
+    return this.homes.getDesign(user.id, id);
+  }
+
+  @Patch(":id")
+  @ApiOperation({ summary: "Rename a design", operationId: "renameDesign" })
+  @ApiOkResponse({ type: DesignDto })
+  rename(
+    @CurrentUser() user: AuthUser,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() dto: UpdateNameDto,
+  ): Promise<DesignDto> {
+    return this.homes.renameDesign(user.id, id, dto.name);
+  }
+
+  @Put(":id/scene")
+  @ApiOperation({
+    summary: "Save the scene (autosave). Fails with 409 REVISION_CONFLICT if edited elsewhere.",
+    operationId: "saveDesignScene",
+  })
+  @ApiOkResponse({ type: SaveResultDto })
+  @ApiBadRequestResponse({ type: ErrorResponse, description: "SCENE_INVALID" })
+  @ApiConflictResponse({ type: ErrorResponse, description: "REVISION_CONFLICT" })
+  save(
+    @CurrentUser() user: AuthUser,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() dto: SaveSceneDto,
+  ): Promise<SaveResultDto> {
+    return this.homes.saveScene(user.id, id, dto.scene, dto.baseRevision);
+  }
+}

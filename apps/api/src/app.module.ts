@@ -8,6 +8,7 @@ import { CartModule } from "./cart/cart.module.js";
 import { CatalogModule } from "./catalog/catalog.module.js";
 import { validateEnv } from "./config/env.js";
 import { HealthModule } from "./health/health.module.js";
+import { HomesModule } from "./homes/homes.module.js";
 import { NotificationsModule } from "./notifications/notifications.module.js";
 import { OrdersModule } from "./orders/orders.module.js";
 import { PrismaModule } from "./prisma/prisma.module.js";
@@ -43,6 +44,7 @@ import { VendorsModule } from "./vendors/vendors.module.js";
     StorefrontModule,
     CartModule,
     OrdersModule,
+    HomesModule,
   ],
 })
 export class AppModule {}

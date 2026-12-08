@@ -18,6 +18,85 @@ _Last updated: 2026-12-08 · Plan: [`claude.md`](claude.md)_
 
 ---
 
+## Sprint 6 — what was built
+
+([ADR 0011](docs/adr/0011-plan-editor.md))
+
+### 3D/geometry (`packages/geometry`)
+
+- **Room detection from the wall graph**: walls split at T-junctions and crossings, dangling
+  walls pruned, faces traced. Also polygon centroid, point-in-polygon, and keeping room metadata
+  across edits.
+- **Openings on walls**: projection onto a wall, placement inside it with margins, overlap
+  checks, door swing arcs, wall outlines, and resizing a wall by length.
+- **Snapping**: 0/45/90° angles, nearby points, grid.
+- 46 unit tests, including the 4.20 × 3.60 m acceptance room, L-shaped rooms, shared walls,
+  4-room grids and crossing walls.
+
+### BE (`apps/api`)
+
+- **Migration `0005_planner`**: `homes`, `designs` (scene JSON, `revision`, `schemaVersion`,
+  status) and `sample_plans`.
+- **Homes:** list, create (blank or **copied from a sample**), rename, delete. Others' homes and
+  designs → 404.
+- **Designs:** get, rename, **save the scene with `baseRevision`** (409 `REVISION_CONFLICT`).
+  Every save is **validated by `packages/scene-schema`** (400 `SCENE_INVALID` with paths). JSON
+  body limit raised to 2 MB.
+- **Sample plans:** a public library and an **admin editor** (create, rename, publish, reorder,
+  save the plan, delete).
+  - **17 samples seeded on startup**: 2 studios, 2 one-bedrooms, 3 two-bedrooms, 3
+    three-bedrooms, 2 villa floors, 2 offices and 3 single rooms. They are built from room
+    rectangles by a plan builder that uses the same geometry as the editor, and admin edits are
+    never overwritten.
+
+### FE (`apps/web`)
+
+- **Planner home** (`/planner`): my homes with SVG plan previews, area and room count; **new
+  home** from a blank plan or the **sample gallery** grouped by type.
+- **2D editor** (`/planner/{designId}`, Konva):
+  - tools: select (V), wall chain (W), rectangle room (R), door (D), window (N)
+  - **snapping** (corners, 0/45/90°, 10 mm)
+  - **typed wall lengths** while drawing, plus editable wall length and thickness
+  - doors (swing direction) and windows (sill height); ceiling height
+  - live **dimension labels** on every wall, room labels with **areas**, a cm/inch grid that
+    adapts to zoom, pan and zoom, fit
+  - drag corners; Delete key
+  - **undo/redo** with buttons and Ctrl/⌘+Z, Shift+Z and Y
+  - room list with areas and total; room name and type
+  - **autosave** with a status indicator, conflict banner and leave-page warning
+- **Admin sample plans** (`/admin/samples`): previews, publish/unpublish, create, and **edit in
+  the same editor**.
+
+### Sprint 6 acceptance criteria
+
+| Criterion                                              | Status                                                                                                               |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| Drawing a 4.20 × 3.60 m room shows 15.12 m²            | ✅ geometry + command unit tests; **e2e draws it with the wall tool and typed lengths on the real canvas**           |
+| A sample plan can be copied into "My homes" and edited | ✅ API integration test (copy equals sample; edits do not change the sample) + e2e (copy, rename a room, reload)     |
+| Reload restores the exact plan                         | ✅ integration test (saved scene equals reloaded) + e2e (reload after autosave)                                      |
+| Undo/redo works for every action                       | ✅ unit test per command type (undo restores the exact previous scene, redo re-applies) + e2e (buttons and keyboard) |
+
+### Verification (2026-12-08)
+
+| Check                                                             | Result                                                              |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `pnpm turbo run lint typecheck test build`                        | ✅ 29/29 tasks                                                      |
+| `packages/geometry`                                               | ✅ 46 passed                                                        |
+| `apps/api` (unit + integration)                                   | ✅ 116 passed (20 plan-builder/sample tests, 9 homes/designs tests) |
+| `apps/web` unit                                                   | ✅ 33 passed (20 planner command/undo tests)                        |
+| Web shell Playwright                                              | ✅ 20 passed                                                        |
+| Full-stack Playwright (Sprints 1, 2, 4, 5 and 6), **repeated 3×** | ✅ 54/54                                                            |
+| OpenAPI client regenerates without drift                          | ✅                                                                  |
+
+### Notes
+
+- Room areas are measured to wall centrelines; this is what the plan's acceptance check expects.
+- The editor edits the first floor; the scene already supports several floors.
+- While building the e2e test I found that typed lengths needed the canvas to have keyboard
+  focus. Typing now works anywhere while drawing.
+
+---
+
 ## Sprint 5 — what was built
 
 ### BE (`apps/api`)
@@ -533,14 +612,15 @@ Found by repeating the full-stack suite:
 - Local machine note: an early compose run used the project name `3d-design`. Its unused Docker
   volumes (`3d-design_*`) can be removed with `docker volume rm` if wanted.
 
-## Next: Sprint 6 — home planner, 2D floor plan editor and sample plans
+## Next: Sprint 7 — 3D view and drag-and-drop furnishing
 
-- Konva 2D editor:
-  - draw walls (snap to 0/45/90° and to endpoints), set lengths by typing, wall thickness
-  - automatic room detection and room areas
-  - doors (with swing) and windows, ceiling height
-  - live dimension lines, a cm/inch grid, pan/zoom, undo/redo, autosave
-- Homes, floors and designs with versioned scene JSON (validated by `packages/scene-schema`)
-- 15+ sample plans
-- `packages/geometry`: room detection from the wall graph, opening placement
-- Acceptance check: a 4.20 × 3.60 m room shows 15.12 m²
+- 3D generated from the plan: extruded walls with door and window cut-outs, floors, ceilings
+- a synced 2D/3D split view
+- a product panel to drag catalog items in, with placement rules by category, snapping and
+  rotation
+- collision and clearance warnings (`packages/geometry`), distance-to-wall labels
+- swapping variants, locking items
+- a design summary with total price, and **"add whole design to cart"** (the bulk cart endpoint
+  already exists)
+- Acceptance: a 200 cm sofa measures 200 cm in both views; overlap and door-swing warnings; a
+  12-item design goes to the cart in one click; 60 fps with 50 items

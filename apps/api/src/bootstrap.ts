@@ -1,6 +1,7 @@
 import { type INestApplication, RequestMethod } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { NestFactory } from "@nestjs/core";
+import type { NestExpressApplication } from "@nestjs/platform-express";
 import { DocumentBuilder, type OpenAPIObject, SwaggerModule } from "@nestjs/swagger";
 import cookieParser from "cookie-parser";
 import { AppModule } from "./app.module.js";
@@ -14,6 +15,8 @@ import type { Env } from "./config/env.js";
 export function configureApp(app: INestApplication): void {
   const config = app.get<ConfigService<Env, true>>(ConfigService);
   app.use(requestIdMiddleware);
+  // Scene JSON for large homes exceeds the 100 kB default; 2 MB is ample and still bounded.
+  (app as NestExpressApplication).useBodyParser("json", { limit: "2mb" });
   app.use(cookieParser());
   app.enableCors({
     origin: config.get("WEB_ORIGIN", { infer: true }).split(","),

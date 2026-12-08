@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
+import { AccountMenu } from "@/components/auth/account-menu";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { Link } from "@/i18n/navigation";
 
@@ -12,7 +13,10 @@ export default async function PlannerLayout({ children }: { children: ReactNode 
         <Link href="/" className="text-sm font-medium hover:underline">
           {t("backToStore")}
         </Link>
-        <LocaleSwitcher />
+        <div className="flex items-center gap-1">
+          <LocaleSwitcher />
+          <AccountMenu />
+        </div>
       </header>
       <main id="main" className="relative flex-1 overflow-hidden">
         {children}

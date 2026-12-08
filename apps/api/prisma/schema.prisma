@@ -71,6 +71,7 @@ model User {
   refreshTokens       RefreshToken[]
   passwordResetTokens PasswordResetToken[]
   vendorMembership    VendorMember?
+  homes               Home[]
 
   @@map("users")
 }
@@ -494,4 +495,94 @@ model OrderEvent {
 
   @@index([orderId, createdAt])
   @@map("order_events")
+}
+
+// ---------------------------------------------------------------------------
+// Sprint 6 — home planner: homes, designs (versioned scene JSON) and sample plans
+// ---------------------------------------------------------------------------
+
+enum HomeSource {
+  blank
+  sample
+  upload
+  photos
+
+  @@map("home_source")
+}
+
+enum SampleType {
+  studio
+  one_bedroom
+  two_bedroom
+  three_bedroom
+  villa
+  office
+  room
+
+  @@map("sample_type")
+}
+
+enum DesignStatus {
+  draft
+  ai_proposal
+  final
+
+  @@map("design_status")
+}
+
+/// A ready-made plan shoppers can copy into "My homes". Scene JSON follows packages/scene-schema.
+model SamplePlan {
+  id        String     @id @default(uuid(7))
+  slug      String     @unique
+  nameEn    String     @map("name_en")
+  nameAr    String     @map("name_ar")
+  type      SampleType
+  /// Sum of room areas (mm²), recomputed whenever the scene is saved.
+  areaMm2   Int        @map("area_mm2")
+  scene     Json
+  published Boolean    @default(true)
+  sortOrder Int        @default(0) @map("sort_order")
+  createdAt DateTime   @default(now()) @map("created_at")
+  updatedAt DateTime   @updatedAt @map("updated_at")
+
+  homes Home[]
+
+  @@index([published, sortOrder])
+  @@map("sample_plans")
+}
+
+/// A shopper's home (project). Its floors live inside each design's scene JSON.
+model Home {
+  id        String     @id @default(uuid(7))
+  ownerId   String     @map("owner_id")
+  name      String
+  source    HomeSource
+  sampleId  String?    @map("sample_id")
+  createdAt DateTime   @default(now()) @map("created_at")
+  updatedAt DateTime   @updatedAt @map("updated_at")
+
+  owner   User        @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  sample  SamplePlan? @relation(fields: [sampleId], references: [id], onDelete: SetNull)
+  designs Design[]
+
+  @@index([ownerId, updatedAt])
+  @@map("homes")
+}
+
+/// One version of a home's plan and furnishing. `revision` increases on every save (optimistic locking).
+model Design {
+  id            String       @id @default(uuid(7))
+  homeId        String       @map("home_id")
+  name          String
+  status        DesignStatus @default(draft)
+  revision      Int          @default(1)
+  schemaVersion Int          @map("schema_version")
+  scene         Json
+  createdAt     DateTime     @default(now()) @map("created_at")
+  updatedAt     DateTime     @updatedAt @map("updated_at")
+
+  home Home @relation(fields: [homeId], references: [id], onDelete: Cascade)
+
+  @@index([homeId, updatedAt])
+  @@map("designs")
 }

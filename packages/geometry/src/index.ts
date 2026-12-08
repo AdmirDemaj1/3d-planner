@@ -1,2 +1,5 @@
 export * from "./units.js";
 export * from "./polygon.js";
+export * from "./walls.js";
+export * from "./snap.js";
+export * from "./rooms.js";
