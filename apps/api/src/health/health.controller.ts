@@ -6,10 +6,12 @@ import {
   ApiTags,
 } from "@nestjs/swagger";
 import type { Response } from "express";
+import { Public } from "../auth/decorators.js";
 import { LivenessDto, ReadinessDto } from "./health.dto.js";
 import { HealthService } from "./health.service.js";
 
 @ApiTags("health")
+@Public()
 @Controller("health")
 export class HealthController {
   constructor(private readonly health: HealthService) {}

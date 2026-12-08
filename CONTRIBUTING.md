@@ -40,10 +40,32 @@ pnpm dev                      # web :3000, api :4000 (watch mode)
 (cd services/ai && uv run uvicorn homecraft_ai.main:app --reload --port 8000)
 
 pnpm lint && pnpm typecheck && pnpm test   # what CI runs (plus build and e2e)
-pnpm test:e2e                 # Playwright (builds the web app first)
+pnpm test:e2e                 # Playwright shell tests (builds the web app first)
+docker compose up -d --build && pnpm --filter @homecraft/web test:e2e:stack
+                              # Playwright full-stack tests (accounts, vendors) against compose
 pnpm openapi                  # regenerate packages/api-client after API changes
 pnpm format                   # Prettier
 ```
+
+## Testing notes
+
+- `apps/api` has two Vitest projects: `unit` (no Docker) and `int` (a real PostgreSQL via
+  Testcontainers; needs Docker). `pnpm --filter @homecraft/api test:unit` runs the first only.
+  Testcontainers finds Rancher Desktop / Colima through the active `docker context`.
+- Locally, every email lands in Mailpit at http://localhost:8025. Full-stack tests read reset and
+  invitation links from its API.
+- The compose `api-migrate` job creates the admin from `ADMIN_EMAIL` / `ADMIN_PASSWORD` in `.env`.
+  Sign in with that account to reach `/admin/vendors`.
+
+## Auth in new endpoints
+
+- Every route needs a signed-in user by default. Mark public routes with `@Public()`.
+- Restrict with `@Roles("admin")`, `@Roles("vendor_staff")` and so on. Anonymous users get 401;
+  users without the role get 403. Inject the user with `@CurrentUser()`.
+- Anything scoped to a vendor must re-check membership in the database (see
+  `VendorsService.requireMembership`). Tokens can be up to 15 minutes old. See
+  [ADR 0007](docs/adr/0007-auth-sessions.md).
+- Audit security-relevant actions with `AuditService.record()`. Store ids only, never emails or names.
 
 ## Conventions
 

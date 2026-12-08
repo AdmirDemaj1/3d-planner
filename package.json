@@ -15,7 +15,7 @@
     "test:e2e": "turbo run test:e2e",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "infra:up": "docker compose up -d postgres redis meilisearch storage storage-init",
+    "infra:up": "docker compose up -d postgres redis meilisearch storage storage-init mailpit",
     "infra:down": "docker compose down",
     "db:migrate": "pnpm --filter @homecraft/api prisma:migrate",
     "openapi": "pnpm --filter @homecraft/api openapi && pnpm --filter @homecraft/api-client generate"
@@ -25,6 +25,7 @@
     "@next/eslint-plugin-next": "16.5.0",
     "eslint": "10.16.0",
     "eslint-config-prettier": "10.1.9",
+    "eslint-plugin-react-hooks": "7.1.1",
     "globals": "17.15.0",
     "prettier": "3.10.2",
     "turbo": "2.11.14",

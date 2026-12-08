@@ -2,9 +2,15 @@ import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
 import { SentryModule } from "@sentry/nestjs/setup";
 import { AiModule } from "./ai/ai.module.js";
+import { AuditModule } from "./audit/audit.module.js";
+import { AuthModule } from "./auth/auth.module.js";
 import { validateEnv } from "./config/env.js";
 import { HealthModule } from "./health/health.module.js";
+import { NotificationsModule } from "./notifications/notifications.module.js";
 import { PrismaModule } from "./prisma/prisma.module.js";
+import { StorageModule } from "./storage/storage.module.js";
+import { UsersModule } from "./users/users.module.js";
+import { VendorsModule } from "./vendors/vendors.module.js";
 
 @Module({
   imports: [
@@ -17,8 +23,14 @@ import { PrismaModule } from "./prisma/prisma.module.js";
       validate: validateEnv,
     }),
     PrismaModule,
+    AuditModule,
+    NotificationsModule,
+    StorageModule,
     AiModule,
     HealthModule,
+    AuthModule,
+    UsersModule,
+    VendorsModule,
   ],
 })
 export class AppModule {}

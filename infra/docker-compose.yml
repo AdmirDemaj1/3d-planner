@@ -84,6 +84,21 @@ services:
         || aws --endpoint-url http://storage:9000 s3api create-bucket --bucket "$$BUCKET"
     restart: "no"
 
+  # Catches every email locally. UI and API: http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:v1.34.1
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: "true"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "true"
+    ports:
+      - "${MAILPIT_SMTP_PORT:-1025}:1025"
+      - "${MAILPIT_UI_PORT:-8025}:8025"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
   ai:
     build:
       context: ../services/ai
@@ -112,9 +127,13 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       AI_SERVICE_URL: http://ai:8000
       REDIS_URL: redis://redis:6379
+      SMTP_URL: smtp://mailpit:1025
+      S3_ENDPOINT: http://storage:9000
     ports: ["${PORT:-4000}:4000"]
     depends_on:
       api-migrate: { condition: service_completed_successfully }
+      storage-init: { condition: service_completed_successfully }
+      mailpit: { condition: service_healthy }
       ai: { condition: service_healthy }
       redis: { condition: service_healthy }
 
@@ -122,6 +141,8 @@ services:
     build:
       context: ..
       dockerfile: apps/web/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:4000}
     env_file: [../.env]
     environment:
       # The shared .env sets PORT for the API; the web server always listens on 3000.

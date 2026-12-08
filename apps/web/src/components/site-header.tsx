@@ -1,6 +1,7 @@
-import { ShoppingCart, User } from "lucide-react";
+import { ShoppingCart } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
+import { AccountMenu } from "./auth/account-menu";
 import { CategoryMenu } from "./category-menu";
 import { LocaleSwitcher } from "./locale-switcher";
 
@@ -24,10 +25,7 @@ export async function SiteHeader() {
         </Link>
         <div className="ms-auto flex items-center gap-1">
           <LocaleSwitcher />
-          <span className="rounded-md p-2 text-muted-foreground" title={t("account")}>
-            <User aria-hidden className="size-5" />
-            <span className="sr-only">{t("account")}</span>
-          </span>
+          <AccountMenu />
           <span className="rounded-md p-2 text-muted-foreground" title={t("cart")}>
             <ShoppingCart aria-hidden className="size-5" />
             <span className="sr-only">{t("cart")}</span>

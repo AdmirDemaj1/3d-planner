@@ -2,6 +2,7 @@ import { type INestApplication, RequestMethod } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { NestFactory } from "@nestjs/core";
 import { DocumentBuilder, type OpenAPIObject, SwaggerModule } from "@nestjs/swagger";
+import cookieParser from "cookie-parser";
 import { AppModule } from "./app.module.js";
 import { ErrorResponse } from "./common/error-response.js";
 import { HttpExceptionFilter } from "./common/http-exception.filter.js";
@@ -13,6 +14,7 @@ import type { Env } from "./config/env.js";
 export function configureApp(app: INestApplication): void {
   const config = app.get<ConfigService<Env, true>>(ConfigService);
   app.use(requestIdMiddleware);
+  app.use(cookieParser());
   app.enableCors({
     origin: config.get("WEB_ORIGIN", { infer: true }).split(","),
     credentials: true,
@@ -41,6 +43,7 @@ export function buildOpenApiDocument(app: INestApplication): OpenAPIObject {
     .setDescription("HomeCraft marketplace API. All lengths are integer millimetres.")
     .setVersion("1")
     .addBearerAuth()
+    .addCookieAuth("hc_rt")
     .build();
   return SwaggerModule.createDocument(app, config, { extraModels: [ErrorResponse] });
 }

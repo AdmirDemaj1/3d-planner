@@ -3,6 +3,7 @@ import js from "@eslint/js";
 import { defineConfig } from "eslint/config";
 import nextPlugin from "@next/eslint-plugin-next";
 import prettier from "eslint-config-prettier";
+import reactHooks from "eslint-plugin-react-hooks";
 import globals from "globals";
 import tseslint from "typescript-eslint";
 
@@ -38,13 +39,15 @@ export default defineConfig(
   },
   {
     files: ["apps/web/**/*.{ts,tsx}", "packages/ui/**/*.{ts,tsx}"],
-    plugins: { "@next/next": nextPlugin },
+    plugins: { "@next/next": nextPlugin, "react-hooks": reactHooks },
     languageOptions: {
       globals: { ...globals.browser },
     },
     rules: {
       ...nextPlugin.configs.recommended.rules,
       ...nextPlugin.configs["core-web-vitals"].rules,
+      "react-hooks/rules-of-hooks": "error",
+      "react-hooks/exhaustive-deps": "warn",
       // App Router only — this rule targets the Pages Router.
       "@next/next/no-html-link-for-pages": "off",
     },

@@ -1,5 +1,4 @@
 // HomeCraft database schema. Lengths are integer millimetres; money is integer minor units.
-// Sprint 0 only enables pgvector and adds platform settings; domain models arrive from Sprint 1.
 
 generator client {
   provider     = "prisma-client"
@@ -18,4 +17,182 @@ model PlatformSetting {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   @@map("platform_settings")
+}
+
+// ---------------------------------------------------------------------------
+// Sprint 1 — accounts, roles, vendor onboarding
+// ---------------------------------------------------------------------------
+
+/// Platform-wide roles. Vendor roles come from VendorMember and apply only to approved vendors.
+enum GlobalRole {
+  shopper
+  admin
+
+  @@map("global_role")
+}
+
+enum VendorRole {
+  vendor_admin
+  vendor_staff
+
+  @@map("vendor_role")
+}
+
+enum VendorStatus {
+  pending
+  approved
+  rejected
+  suspended
+
+  @@map("vendor_status")
+}
+
+enum OAuthProvider {
+  google
+  apple
+
+  @@map("oauth_provider")
+}
+
+model User {
+  id              String       @id @default(uuid(7))
+  /// Always stored trimmed and lower-cased.
+  email           String       @unique
+  /// Null for accounts created through OAuth only.
+  passwordHash    String?      @map("password_hash")
+  name            String?
+  locale          String       @default("en")
+  roles           GlobalRole[] @default([shopper])
+  emailVerifiedAt DateTime?    @map("email_verified_at")
+  createdAt       DateTime     @default(now()) @map("created_at")
+  updatedAt       DateTime     @updatedAt @map("updated_at")
+
+  oauthAccounts       OAuthAccount[]
+  refreshTokens       RefreshToken[]
+  passwordResetTokens PasswordResetToken[]
+  vendorMembership    VendorMember?
+
+  @@map("users")
+}
+
+model OAuthAccount {
+  id                String        @id @default(uuid(7))
+  provider          OAuthProvider
+  providerAccountId String        @map("provider_account_id")
+  userId            String        @map("user_id")
+  createdAt         DateTime      @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+  @@map("oauth_accounts")
+}
+
+/// Opaque refresh tokens, stored as SHA-256 hashes. Rotated on every use; reusing a rotated
+/// token revokes its whole family (stolen-token detection).
+model RefreshToken {
+  id        String    @id @default(uuid(7))
+  userId    String    @map("user_id")
+  familyId  String    @map("family_id")
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at")
+  usedAt    DateTime? @map("used_at")
+  revokedAt DateTime? @map("revoked_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([familyId])
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid(7))
+  userId    String    @map("user_id")
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at")
+  usedAt    DateTime? @map("used_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("password_reset_tokens")
+}
+
+model Vendor {
+  id                  String       @id @default(uuid(7))
+  legalName           String       @map("legal_name")
+  tradeName           String?      @map("trade_name")
+  /// ISO 3166-1 alpha-2 country of registration.
+  country             String       @db.Char(2)
+  tradeLicenceNumber  String       @map("trade_licence_number")
+  tradeLicenceExpiry  DateTime?    @map("trade_licence_expiry") @db.Date
+  /// Object-storage key of the uploaded licence (never a public URL).
+  tradeLicenceFileKey String       @map("trade_licence_file_key")
+  /// ISO 3166-1 alpha-2 country where payouts are received (Stripe Connect in Sprint 5).
+  payoutCountry       String       @map("payout_country") @db.Char(2)
+  contactPhone        String       @map("contact_phone")
+  status              VendorStatus @default(pending)
+  rejectionReason     String?      @map("rejection_reason")
+  reviewedById        String?      @map("reviewed_by_id")
+  reviewedAt          DateTime?    @map("reviewed_at")
+  createdAt           DateTime     @default(now()) @map("created_at")
+  updatedAt           DateTime     @updatedAt @map("updated_at")
+
+  members     VendorMember[]
+  invitations VendorInvitation[]
+
+  @@index([status, createdAt])
+  @@map("vendors")
+}
+
+/// A user belongs to at most one vendor (unique userId) — see docs/open-questions.md Q10.
+model VendorMember {
+  vendorId  String     @map("vendor_id")
+  userId    String     @unique @map("user_id")
+  role      VendorRole
+  createdAt DateTime   @default(now()) @map("created_at")
+
+  vendor Vendor @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([vendorId, userId])
+  @@map("vendor_members")
+}
+
+model VendorInvitation {
+  id          String     @id @default(uuid(7))
+  vendorId    String     @map("vendor_id")
+  email       String
+  role        VendorRole
+  tokenHash   String     @unique @map("token_hash")
+  invitedById String     @map("invited_by_id")
+  expiresAt   DateTime   @map("expires_at")
+  acceptedAt  DateTime?  @map("accepted_at")
+  revokedAt   DateTime?  @map("revoked_at")
+  createdAt   DateTime   @default(now()) @map("created_at")
+
+  vendor Vendor @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+
+  @@index([vendorId])
+  @@map("vendor_invitations")
+}
+
+/// Append-only record of security-relevant actions. Metadata must not contain personal data.
+model AuditLog {
+  id         BigInt   @id @default(autoincrement())
+  actorId    String?  @map("actor_id")
+  action     String
+  entityType String   @map("entity_type")
+  entityId   String?  @map("entity_id")
+  metadata   Json?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([entityType, entityId])
+  @@index([actorId])
+  @@index([createdAt])
+  @@map("audit_logs")
 }

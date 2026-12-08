@@ -15,10 +15,11 @@ COPY --from=pruner /repo/out/full/ .
 RUN pnpm turbo run build --filter=@homecraft/api \
  && pnpm --filter @homecraft/api deploy --prod --legacy /prod/api
 
-# One-shot job that applies Prisma migrations (needs the prisma CLI from devDependencies).
+# One-shot job: applies Prisma migrations (needs the prisma CLI from devDependencies), then
+# creates/promotes the admin from ADMIN_EMAIL / ADMIN_PASSWORD when they are set.
 FROM builder AS migrator
 WORKDIR /repo/apps/api
-CMD ["pnpm", "prisma:deploy"]
+CMD ["sh", "-c", "pnpm prisma:deploy && node dist/scripts/create-admin.js"]
 
 FROM node:24.23.0-alpine3.23 AS runner
 ENV NODE_ENV=production

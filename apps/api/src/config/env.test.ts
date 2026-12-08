@@ -5,6 +5,9 @@ const base = {
   DATABASE_URL: "postgresql://u:p@localhost:5432/db",
   AI_SERVICE_URL: "http://localhost:8000",
   AI_SERVICE_TOKEN: "x".repeat(32),
+  JWT_ACCESS_SECRET: "y".repeat(32),
+  S3_ACCESS_KEY: "k",
+  S3_SECRET_KEY: "s",
 };
 
 describe("validateEnv", () => {
@@ -16,6 +19,17 @@ describe("validateEnv", () => {
 
   it("refuses a short service token", () => {
     expect(() => validateEnv({ ...base, AI_SERVICE_TOKEN: "short" })).toThrow(/AI_SERVICE_TOKEN/);
+  });
+
+  it("accepts both postgres:// and postgresql:// URLs", () => {
+    expect(validateEnv({ ...base, DATABASE_URL: "postgres://u:p@h:5432/d" }).DATABASE_URL).toMatch(
+      /^postgres:/,
+    );
+    expect(() => validateEnv({ ...base, DATABASE_URL: "mysql://u:p@h/d" })).toThrow(/DATABASE_URL/);
+  });
+
+  it("refuses a short JWT secret", () => {
+    expect(() => validateEnv({ ...base, JWT_ACCESS_SECRET: "short" })).toThrow(/JWT_ACCESS_SECRET/);
   });
 
   it("refuses a missing database url", () => {

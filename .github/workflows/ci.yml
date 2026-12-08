@@ -84,6 +84,7 @@ jobs:
         run: |
           cp .env.example .env
           sed -i "s/^AI_SERVICE_TOKEN=.*/AI_SERVICE_TOKEN=$(openssl rand -hex 32)/" .env
+          sed -i "s/^JWT_ACCESS_SECRET=.*/JWT_ACCESS_SECRET=$(openssl rand -hex 32)/" .env
       # Not `--wait`: it fails when the one-shot jobs (api-migrate, storage-init) exit, even with 0.
       - run: docker compose up -d --build
       - name: Health endpoints answer
@@ -94,6 +95,23 @@ jobs:
           curl -fsS http://localhost:4000/health/ready
           curl -fsS http://localhost:8000/health
           curl -fsS http://localhost:3000/api/health
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @homecraft/web exec playwright install --with-deps chromium
+      - name: Full-stack e2e (accounts, roles, vendor onboarding)
+        run: |
+          set -a; . ./.env; set +a
+          pnpm --filter @homecraft/web test:e2e:stack
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-stack
+          path: apps/web/playwright-report
+          retention-days: 7
       - if: failure()
         run: docker compose logs
       - if: always()

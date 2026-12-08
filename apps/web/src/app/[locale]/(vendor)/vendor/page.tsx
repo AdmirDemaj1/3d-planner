@@ -1,4 +1,5 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { VendorDashboard } from "@/components/vendor/vendor-dashboard";
 
 export async function generateMetadata() {
   const t = await getTranslations("vendor");
@@ -8,11 +9,5 @@ export async function generateMetadata() {
 export default async function VendorPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const t = await getTranslations("vendor");
-  return (
-    <>
-      <h1 className="text-2xl font-semibold">{t("title")}</h1>
-      <p className="mt-2 text-muted-foreground">{t("placeholder")}</p>
-    </>
-  );
+  return <VendorDashboard />;
 }

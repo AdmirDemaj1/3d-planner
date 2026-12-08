@@ -4,5 +4,9 @@ import { PortalShell } from "@/components/portal-shell";
 
 export default async function VendorLayout({ children }: { children: ReactNode }) {
   const t = await getTranslations("vendor");
-  return <PortalShell title={t("title")}>{children}</PortalShell>;
+  return (
+    <PortalShell title={t("title")} nav={[{ href: "/vendor", label: t("navDashboard") }]}>
+      {children}
+    </PortalShell>
+  );
 }

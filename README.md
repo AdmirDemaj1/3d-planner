@@ -14,7 +14,7 @@ item from one cart.
 Prerequisites: Node 24 (`nvm use`), pnpm 10, Docker, and uv (for the Python service).
 
 ```bash
-cp .env.example .env          # then set AI_SERVICE_TOKEN (openssl rand -hex 32)
+cp .env.example .env          # then set AI_SERVICE_TOKEN and JWT_ACCESS_SECRET (openssl rand -hex 32)
 docker compose up -d --build  # the whole stack: web, api, ai, Postgres, Redis, Meilisearch, S3
 ```
 
@@ -23,6 +23,7 @@ docker compose up -d --build  # the whole stack: web, api, ai, Postgres, Redis, 
 | Web (storefront, planner, vendor, admin) | http://localhost:3000                                    |
 | API liveness / readiness / OpenAPI docs  | http://localhost:4000/health · `/health/ready` · `/docs` |
 | AI service (internal)                    | http://localhost:8000/health                             |
+| Mailpit (every email sent locally)       | http://localhost:8025                                    |
 | Meilisearch                              | http://localhost:7700                                    |
 | S3 storage console (RustFS)              | http://localhost:9001                                    |
 
