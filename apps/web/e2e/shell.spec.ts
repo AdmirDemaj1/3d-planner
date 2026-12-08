@@ -17,9 +17,9 @@ test.describe("app shell", () => {
   });
 
   test("locale switcher keeps the current page", async ({ page }) => {
-    await page.goto("/en/planner");
+    await page.goto("/en/cart");
     await page.getByTestId("locale-switcher").click();
-    await expect(page).toHaveURL(/\/ar\/planner$/);
+    await expect(page).toHaveURL(/\/ar\/cart$/);
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   });
 

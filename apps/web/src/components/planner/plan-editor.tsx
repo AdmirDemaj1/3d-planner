@@ -3,17 +3,30 @@
 import { Alert, Button, Field, Input, Select } from "@homecraft/ui";
 import { formatAreaM2, polygonAreaMm2, wallLength } from "@homecraft/geometry";
 import type { DoorSwing, RoomType, Scene } from "@homecraft/scene-schema";
-import { DoorOpen, Hand, PanelTop, Redo2, Square, Undo2, Waves } from "lucide-react";
+import { Box, DoorOpen, Hand, PanelTop, Redo2, Ruler, Square, Undo2, Waves } from "lucide-react";
 import { useTranslations } from "next-intl";
 import dynamic from "next/dynamic";
-import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { type FormEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "@/i18n/navigation";
 import type { Command } from "@/planner/commands";
-import { type Tool, planner, usePlanner } from "@/planner/store";
+import { type Tool, type ViewMode, planner, usePlanner } from "@/planner/store";
 import { fromDisplay, toDisplay } from "@/planner/units";
+import {
+  DesignSummary,
+  FloorMaterialPicker,
+  ItemProperties,
+  ProductPanel,
+  WallFinishPicker,
+  useSceneVariants,
+} from "./furnish-panels";
 
 // Konva touches `window`: load the canvas on the client only.
 const PlanCanvas = dynamic(() => import("./plan-canvas").then((m) => m.PlanCanvas), {
+  ssr: false,
+  loading: () => <div className="h-full w-full animate-pulse bg-muted" />,
+});
+// three.js needs WebGL: client only, and only downloaded once the 3D view is shown.
+const Plan3D = dynamic(() => import("./plan-3d").then((m) => m.Plan3D), {
   ssr: false,
   loading: () => <div className="h-full w-full animate-pulse bg-muted" />,
 });
@@ -43,7 +56,17 @@ const TOOLS: { tool: Tool; key: string; icon: ReactNode }[] = [
   { tool: "room", key: "r", icon: <Square aria-hidden className="size-4" /> },
   { tool: "door", key: "d", icon: <DoorOpen aria-hidden className="size-4" /> },
   { tool: "window", key: "n", icon: <PanelTop aria-hidden className="size-4" /> },
+  { tool: "measure", key: "m", icon: <Ruler aria-hidden className="size-4" /> },
 ];
+const VIEWS: ViewMode[] = ["2d", "split", "3d"];
+type Tab = "plan" | "products" | "summary";
+
+/** Walls whose both ends are corners of the room: the room's own walls. */
+function roomWallIds(floor: Scene["floors"][number], polygon: [number, number][]): string[] {
+  const corner = (p: readonly [number, number]) =>
+    polygon.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < 1);
+  return floor.walls.filter((w) => corner(w.a) && corner(w.b)).map((w) => w.id);
+}
 
 /** A length input in the user's unit that commits on Enter or blur. */
 function LengthInput({
@@ -87,8 +110,11 @@ function LengthInput({
 
 function Properties() {
   const t = useTranslations("planner");
-  const { scene, selection } = usePlanner();
+  const { scene, selection, readOnly } = usePlanner();
   const floor = scene.floors[0]!;
+
+  if (selection?.kind === "item") return <ItemProperties key={selection.id} id={selection.id} />;
+  if (readOnly) return null;
 
   if (selection?.kind === "wall") {
     const wall = floor.walls.find((w) => w.id === selection.id);
@@ -108,6 +134,7 @@ function Properties() {
           mm={wall.thickness}
           onCommit={(thickness) => planner.dispatch({ type: "updateWall", id: wall.id, thickness })}
         />
+        <WallFinishPicker wallIds={[wall.id]} value={wall.material} label={t("wallFinish")} />
         <Button
           variant="outline"
           size="sm"
@@ -201,6 +228,14 @@ function Properties() {
             ))}
           </Select>
         </Field>
+        <FloorMaterialPicker roomId={room.id} value={room.floorMaterial} />
+        {roomWallIds(floor, room.polygon).length ? (
+          <WallFinishPicker
+            wallIds={roomWallIds(floor, room.polygon)}
+            value={floor.walls.find((w) => w.id === roomWallIds(floor, room.polygon)[0])?.material}
+            label={t("roomWallFinish")}
+          />
+        ) : null}
       </section>
     );
   }
@@ -229,17 +264,19 @@ function RoomNameInput({ id, name }: { id: string; name: string }) {
 
 function FloorPanel() {
   const t = useTranslations("planner");
-  const { scene, selection } = usePlanner();
+  const { scene, selection, readOnly } = usePlanner();
   const floor = scene.floors[0]!;
   const total = floor.rooms.reduce((sum, r) => sum + polygonAreaMm2(r.polygon), 0);
   return (
     <section className="grid gap-3">
-      <LengthInput
-        id="ceiling-height"
-        label={t("ceilingHeight")}
-        mm={floor.ceilingHeight}
-        onCommit={(value) => planner.dispatch({ type: "setCeilingHeight", value })}
-      />
+      {readOnly ? null : (
+        <LengthInput
+          id="ceiling-height"
+          label={t("ceilingHeight")}
+          mm={floor.ceilingHeight}
+          onCommit={(value) => planner.dispatch({ type: "setCeilingHeight", value })}
+        />
+      )}
       <div>
         <h2 className="mb-1 font-semibold">{t("rooms")}</h2>
         {floor.rooms.length === 0 ? (
@@ -281,27 +318,60 @@ export function PlanEditor({
   title,
   backHref,
   save,
+  designId = null,
+  readOnly = false,
+  backLabel,
 }: {
   initialScene: Scene;
   title: string;
   backHref: string;
-  save: (scene: Scene) => Promise<SaveOutcome>;
+  save?: (scene: Scene) => Promise<SaveOutcome>;
+  /** Set for shopper designs: enables the cart and share actions. */
+  designId?: string | null;
+  /** Shared links: view and measure only. */
+  readOnly?: boolean;
+  backLabel?: string;
 }) {
   const t = useTranslations("planner");
-  const { tool, unit, canUndo, canRedo, version, wallThickness } = usePlanner();
+  const { tool, unit, canUndo, canRedo, version, wallThickness, view, selection } = usePlanner();
   const [saveState, setSaveState] = useState<SaveState>("saved");
   const [loaded, setLoaded] = useState(false);
+  const [tab, setTab] = useState<Tab>("plan");
   const saving = useRef(false);
   const pending = useRef(false);
+  const savedVersion = useRef(0);
+  useSceneVariants();
 
   useEffect(() => {
-    planner.load(initialScene);
+    planner.load(initialScene, { readOnly });
+    savedVersion.current = 0;
     setLoaded(true);
-  }, [initialScene]);
+  }, [initialScene, readOnly]);
+
+  // Selecting an item shows its properties on the plan tab.
+  useEffect(() => {
+    if (selection?.kind === "item") setTab("plan");
+  }, [selection]);
+
+  /** Saves now if needed (used before reading the design back, e.g. "add to cart"). */
+  const flushNow = useCallback(async (): Promise<boolean> => {
+    if (!save) return true;
+    while (saving.current) await new Promise((r) => setTimeout(r, 50));
+    const current = usePlanner.getState().version;
+    if (savedVersion.current === current) return true;
+    saving.current = true;
+    const outcome = await save(usePlanner.getState().scene).catch((): SaveOutcome => ({
+      ok: false,
+      conflict: false,
+    }));
+    saving.current = false;
+    if (outcome.ok) savedVersion.current = current;
+    return outcome.ok;
+  }, [save]);
 
   // Debounced autosave. While a save is in flight, further edits queue exactly one more save.
   useEffect(() => {
-    if (!loaded || version === 0 || saveState === "conflict") return;
+    if (!save || readOnly || !loaded || version === 0 || saveState === "conflict") return;
     setSaveState("unsaved");
     const handle = setTimeout(async function flush() {
       if (saving.current) {
@@ -310,6 +380,7 @@ export function PlanEditor({
       }
       saving.current = true;
       setSaveState("saving");
+      const savingVersion = usePlanner.getState().version;
       const outcome = await save(usePlanner.getState().scene).catch((): SaveOutcome => ({
         ok: false,
         conflict: false,
@@ -319,7 +390,8 @@ export function PlanEditor({
         setSaveState(outcome.conflict ? "conflict" : "error");
         return;
       }
-      if (pending.current) {
+      savedVersion.current = savingVersion;
+      if (pending.current || savedVersion.current !== usePlanner.getState().version) {
         pending.current = false;
         void flush();
       } else setSaveState("saved");
@@ -355,10 +427,27 @@ export function PlanEditor({
         return;
       }
       if (mod) return;
+      if (usePlanner.getState().readOnly) {
+        if (e.key.toLowerCase() === "m") planner.setTool("measure");
+        if (e.key.toLowerCase() === "v" || e.key === "Escape") planner.setTool("select");
+        return;
+      }
+      const sel = usePlanner.getState().selection;
+      // R / Shift+R rotate the selected item by 15°.
+      if (sel?.kind === "item" && e.key.toLowerCase() === "r") {
+        const item = usePlanner.getState().scene.floors[0]!.items.find((i) => i.id === sel.id);
+        if (item)
+          planner.dispatch({
+            type: "rotateItem",
+            id: item.id,
+            rotY: item.rotY + (e.shiftKey ? -15 : 15),
+          });
+        return;
+      }
       if (e.key === "Delete" || e.key === "Backspace") {
-        const sel = usePlanner.getState().selection;
         if (sel?.kind === "wall") planner.dispatch({ type: "deleteWall", id: sel.id });
         if (sel?.kind === "opening") planner.dispatch({ type: "deleteOpening", id: sel.id });
+        if (sel?.kind === "item") planner.dispatch({ type: "deleteItem", id: sel.id });
         return;
       }
       if (e.key === "Escape") {
@@ -382,28 +471,45 @@ export function PlanEditor({
     <div className="flex h-full flex-col">
       <div className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-2">
         <Link href={backHref} className="text-sm text-primary hover:underline">
-          {t("back")}
+          {backLabel ?? t("back")}
         </Link>
         <h1 className="me-auto truncate font-semibold" data-testid="editor-title">
           {title}
         </h1>
-        <div role="toolbar" aria-label={t("tools")} className="flex gap-1">
-          {TOOLS.map(({ tool: tl, key, icon }) => (
+        <div role="group" aria-label={t("viewMode")} className="flex gap-1">
+          {VIEWS.map((v) => (
             <Button
-              key={tl}
+              key={v}
               size="sm"
-              variant={tool === tl ? "default" : "outline"}
-              aria-pressed={tool === tl}
-              onClick={() => planner.setTool(tl)}
-              title={`${t(`toolNames.${tl}`)} (${key.toUpperCase()})`}
-              data-testid={`tool-${tl}`}
+              variant={view === v ? "default" : "outline"}
+              aria-pressed={view === v}
+              onClick={() => planner.setView(v)}
+              data-testid={`view-${v}`}
             >
-              {icon}
-              <span className="hidden lg:inline">{t(`toolNames.${tl}`)}</span>
+              {v === "3d" ? <Box aria-hidden className="size-4" /> : null}
+              {t(`views.${v}`)}
             </Button>
           ))}
         </div>
-        <div className="flex gap-1">
+        <div role="toolbar" aria-label={t("tools")} className="flex gap-1">
+          {TOOLS.filter((x) => !readOnly || x.tool === "select" || x.tool === "measure").map(
+            ({ tool: tl, key, icon }) => (
+              <Button
+                key={tl}
+                size="sm"
+                variant={tool === tl ? "default" : "outline"}
+                aria-pressed={tool === tl}
+                onClick={() => planner.setTool(tl)}
+                title={`${t(`toolNames.${tl}`)} (${key.toUpperCase()})`}
+                data-testid={`tool-${tl}`}
+              >
+                {icon}
+                <span className="hidden lg:inline">{t(`toolNames.${tl}`)}</span>
+              </Button>
+            ),
+          )}
+        </div>
+        <div className={readOnly ? "hidden" : "flex gap-1"}>
           <Button
             size="icon"
             variant="outline"
@@ -435,6 +541,7 @@ export function PlanEditor({
           <option value="in">in</option>
         </Select>
         <span
+          hidden={readOnly || !save}
           className={`text-xs ${saveState === "error" || saveState === "conflict" ? "text-red-700" : "text-muted-foreground"}`}
           data-testid="save-status"
           data-state={saveState}
@@ -456,34 +563,75 @@ export function PlanEditor({
         </Alert>
       ) : null}
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-        <div className="relative min-h-[50vh] flex-1">
-          <PlanCanvas />
-          {tool === "wall" || tool === "room" ? (
-            <div className="pointer-events-auto absolute start-3 top-3 flex items-center gap-2 rounded-md border border-border bg-background px-2 py-1 text-xs shadow">
-              <label htmlFor="wall-thickness-default">{t("newWallThickness")}</label>
-              <select
-                id="wall-thickness-default"
-                value={wallThickness}
-                onChange={changeThickness}
-                className="rounded border border-border px-1 py-0.5"
-              >
-                {[100, 150, 200, 250].map((mm) => (
-                  <option key={mm} value={mm}>
-                    {mm / 10} cm
-                  </option>
-                ))}
-              </select>
-              <span className="text-muted-foreground">{t(`hints.${tool}`)}</span>
+        <div className="flex min-h-[50vh] flex-1 flex-col lg:flex-row">
+          <div
+            className={`relative min-h-[40vh] flex-1 ${view === "3d" ? "hidden" : ""}`}
+            data-testid="view-2d-pane"
+          >
+            {view !== "3d" ? <PlanCanvas /> : null}
+            {tool === "wall" || tool === "room" ? (
+              <div className="pointer-events-auto absolute start-3 top-3 flex items-center gap-2 rounded-md border border-border bg-background px-2 py-1 text-xs shadow">
+                <label htmlFor="wall-thickness-default">{t("newWallThickness")}</label>
+                <select
+                  id="wall-thickness-default"
+                  value={wallThickness}
+                  onChange={changeThickness}
+                  className="rounded border border-border px-1 py-0.5"
+                >
+                  {[100, 150, 200, 250].map((mm) => (
+                    <option key={mm} value={mm}>
+                      {mm / 10} cm
+                    </option>
+                  ))}
+                </select>
+                <span className="text-muted-foreground">{t(`hints.${tool}`)}</span>
+              </div>
+            ) : (
+              <p className="pointer-events-none absolute start-3 top-3 rounded bg-background/80 px-2 py-1 text-xs text-muted-foreground">
+                {t(`hints.${tool}`)}
+              </p>
+            )}
+          </div>
+          {view !== "2d" ? (
+            <div
+              className="relative min-h-[40vh] flex-1 border-border lg:border-s"
+              data-testid="view-3d-pane"
+            >
+              <Plan3D />
             </div>
-          ) : (
-            <p className="pointer-events-none absolute start-3 top-3 rounded bg-background/80 px-2 py-1 text-xs text-muted-foreground">
-              {t(`hints.${tool}`)}
-            </p>
-          )}
+          ) : null}
         </div>
-        <aside className="grid w-full content-start gap-6 overflow-y-auto border-t border-border p-4 md:w-72 md:border-s md:border-t-0">
-          <Properties />
-          <FloorPanel />
+        <aside className="flex w-full flex-col border-t border-border md:w-80 md:border-s md:border-t-0">
+          <div role="tablist" aria-label={t("panels")} className="flex border-b border-border">
+            {(readOnly
+              ? (["plan", "summary"] as Tab[])
+              : (["plan", "products", "summary"] as Tab[])
+            ).map((x) => (
+              <button
+                key={x}
+                type="button"
+                role="tab"
+                aria-selected={tab === x}
+                onClick={() => setTab(x)}
+                className={`flex-1 px-3 py-2 text-sm ${tab === x ? "border-b-2 border-primary font-medium" : "text-muted-foreground"}`}
+                data-testid={`tab-${x}`}
+              >
+                {t(`tabs.${x}`)}
+              </button>
+            ))}
+          </div>
+          <div className="grid content-start gap-6 overflow-y-auto p-4" role="tabpanel">
+            {tab === "plan" ? (
+              <>
+                <Properties />
+                <FloorPanel />
+              </>
+            ) : tab === "products" ? (
+              <ProductPanel />
+            ) : (
+              <DesignSummary designId={designId} flush={flushNow} />
+            )}
+          </div>
         </aside>
       </div>
     </div>

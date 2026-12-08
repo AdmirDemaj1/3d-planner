@@ -26,6 +26,7 @@ import { Authenticated, CurrentUser, Public, Roles } from "../auth/decorators.js
 import type { AuthUser } from "../auth/roles.js";
 import { ErrorResponse } from "../common/error-response.js";
 import {
+  BomDto,
   CreateHomeDto,
   CreateSampleDto,
   DesignDto,
@@ -34,6 +35,8 @@ import {
   SaveResultDto,
   SaveSampleSceneDto,
   SaveSceneDto,
+  ShareDto,
+  SharedDesignDto,
   UpdateNameDto,
   UpdateSampleDto,
 } from "./homes.dto.js";
@@ -216,6 +219,35 @@ export class DesignsController {
     return this.homes.renameDesign(user.id, id, dto.name);
   }
 
+  @Get(":id/bom")
+  @ApiOperation({
+    summary: "Bill of materials with live prices and stock",
+    operationId: "designBom",
+  })
+  @ApiOkResponse({ type: BomDto })
+  bom(@CurrentUser() user: AuthUser, @Param("id", ParseUUIDPipe) id: string): Promise<BomDto> {
+    return this.homes.bom(user.id, id);
+  }
+
+  @Post(":id/share")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: "Turn on a read-only share link", operationId: "shareDesign" })
+  @ApiOkResponse({ type: ShareDto })
+  share(@CurrentUser() user: AuthUser, @Param("id", ParseUUIDPipe) id: string): Promise<ShareDto> {
+    return this.homes.share(user.id, id);
+  }
+
+  @Delete(":id/share")
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: "Turn off the share link", operationId: "unshareDesign" })
+  @ApiNoContentResponse()
+  async unshare(
+    @CurrentUser() user: AuthUser,
+    @Param("id", ParseUUIDPipe) id: string,
+  ): Promise<void> {
+    await this.homes.unshare(user.id, id);
+  }
+
   @Put(":id/scene")
   @ApiOperation({
     summary: "Save the scene (autosave). Fails with 409 REVISION_CONFLICT if edited elsewhere.",
@@ -230,5 +262,24 @@ export class DesignsController {
     @Body() dto: SaveSceneDto,
   ): Promise<SaveResultDto> {
     return this.homes.saveScene(user.id, id, dto.scene, dto.baseRevision);
+  }
+}
+
+@ApiTags("planner: shared designs")
+@Public()
+@Controller("shared")
+export class SharedDesignsController {
+  constructor(private readonly homes: HomesService) {}
+
+  @Get(":token")
+  @Header("Cache-Control", "private, no-store")
+  @ApiOperation({
+    summary: "A shared design, read-only (no sign-in needed)",
+    operationId: "getSharedDesign",
+  })
+  @ApiOkResponse({ type: SharedDesignDto })
+  @ApiNotFoundResponse({ type: ErrorResponse })
+  get(@Param("token") token: string): Promise<SharedDesignDto> {
+    return this.homes.shared(/^[A-Za-z0-9_-]{10,64}$/.test(token) ? token : "");
   }
 }

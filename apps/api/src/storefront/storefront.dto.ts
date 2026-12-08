@@ -384,3 +384,67 @@ export class SitemapEntryDto {
   @ApiProperty({ format: "date-time" })
   updatedAt!: string;
 }
+
+/** Everything the planner needs about a variant to place, draw, check and price it. */
+export class PlannerVariantDto {
+  @ApiProperty()
+  variantId!: string;
+
+  @ApiProperty()
+  productId!: string;
+
+  @ApiProperty()
+  slug!: string;
+
+  @ApiProperty()
+  titleEn!: string;
+
+  @ApiProperty()
+  titleAr!: string;
+
+  @ApiProperty()
+  nameEn!: string;
+
+  @ApiProperty()
+  nameAr!: string;
+
+  @ApiProperty()
+  sku!: string;
+
+  @ApiProperty()
+  categorySlug!: string;
+
+  @ApiProperty({ enum: PLACEMENTS })
+  placement!: Placement;
+
+  @ApiProperty()
+  widthMm!: number;
+
+  @ApiProperty()
+  depthMm!: number;
+
+  @ApiProperty()
+  heightMm!: number;
+
+  @ApiProperty()
+  priceMinor!: number;
+
+  @ApiProperty()
+  currency!: string;
+
+  @ApiProperty()
+  stock!: number;
+
+  @ApiProperty({
+    type: String,
+    isArray: true,
+    description: "Approved model LODs (empty = draw a box)",
+  })
+  modelUrls!: string[];
+
+  @ApiProperty({ type: String, nullable: true })
+  imageUrl!: string | null;
+
+  @ApiProperty({ type: String, nullable: true })
+  colour!: string | null;
+}

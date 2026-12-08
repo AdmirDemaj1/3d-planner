@@ -297,6 +297,7 @@ function DesignEditor({ id }: { id: string }) {
       title={design.homeName}
       backHref="/planner"
       save={save}
+      designId={id}
     />
   );
 }
@@ -469,4 +470,37 @@ function AdminSampleEditor({ slug }: { slug: string }) {
 
 export function AdminSampleEditorPage({ slug }: { slug: string }) {
   return <RequireAuth roles={["admin"]}>{() => <AdminSampleEditor slug={slug} />}</RequireAuth>;
+}
+
+/** Read-only view of a shared design: no sign-in needed; view, measure and see the price. */
+export function SharedDesignPage({ token }: { token: string }) {
+  const t = useTranslations("planner");
+  const [design, setDesign] = useState<Schemas["SharedDesignDto"] | null>(null);
+  const [notFound, setNotFound] = useState(false);
+  useEffect(() => {
+    publicApi
+      .GET("/v1/shared/{token}", { params: { path: { token } } })
+      .then(({ data }) => (data ? setDesign(data) : setNotFound(true)))
+      .catch(() => setNotFound(true));
+  }, [token]);
+  const initialScene = useMemo(
+    () => (design ? (design.scene as unknown as Scene) : null),
+    [design],
+  );
+  if (notFound)
+    return (
+      <Alert variant="error" className="m-6">
+        {t("shareNotFound")}
+      </Alert>
+    );
+  if (!design || !initialScene) return <Spinner label={t("loading")} className="m-6" />;
+  return (
+    <PlanEditor
+      initialScene={initialScene}
+      title={design.homeName}
+      backHref="/"
+      backLabel={t("backToStore")}
+      readOnly
+    />
+  );
 }

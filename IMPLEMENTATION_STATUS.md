@@ -7,14 +7,107 @@ _Last updated: 2026-12-08 · Plan: [`claude.md`](claude.md)_
 > **Online payments are deferred**: orders are paid on delivery behind a pluggable payment
 > interface ([ADR 0010](docs/adr/0010-cart-orders-payments-deferred.md)).
 
-| Sprint                                             | Status                                                                                                        |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Sprint 0 — Foundations                             | Done locally (deployment deferred).                                                                           |
-| Sprint 1 — Accounts, roles, vendor onboarding      | Done. Vendor onboarding is parked under the single-vendor scope.                                              |
-| **Sprint 2 — Catalog model and 3D asset pipeline** | **Done and verified locally**, including all acceptance criteria. Branch `sprint-2/catalog-3d`.               |
-| Sprint 3 — Vendor portal                           | Mostly parked (single vendor). Its admin parts (category management, moderation) can be folded into Sprint 4. |
-| Sprint 4 — Storefront and search                   | Next                                                                                                          |
-| Sprints 5–14                                       | Not started                                                                                                   |
+| Sprint                                         | Status                                                                                |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Sprint 0 — Foundations                         | Done locally (deployment deferred).                                                   |
+| Sprint 1 — Accounts, roles, vendor onboarding  | Done. Vendor onboarding is parked under the single-vendor scope.                      |
+| Sprint 2 — Catalog model and 3D asset pipeline | Done. Branch `sprint-2/catalog-3d`.                                                   |
+| Sprint 3 — Vendor portal                       | Parked (single vendor). Its admin parts were folded into Sprint 4.                    |
+| Sprint 4 — Storefront and search               | Done. Branch `sprint-4/storefront-search`.                                            |
+| Sprint 5 — Cart, checkout, orders              | Done, with pay on delivery (online payments deferred). Branch `sprint-5/cart-orders`. |
+| Sprint 6 — 2D floor plan editor, sample plans  | Done. Branch `sprint-6/planner-2d`.                                                   |
+| **Sprint 7 — 3D view and furnishing**          | **Done and verified locally.** Branch `sprint-7/furnishing-3d`.                       |
+| Sprints 8–14                                   | Not started                                                                           |
+
+---
+
+## Sprint 7 — what was built
+
+([ADR 0012](docs/adr/0012-furnishing-and-3d-view.md))
+
+### 3D/geometry (`packages/geometry`, `packages/scene-schema`)
+
+- **Fit checks** (`fit.ts`): the warnings are
+  - item-to-wall and item-to-item overlap (rotated footprints, separating-axis test)
+  - door swing arcs, and the 800 mm walkway in front of each door
+  - ceiling height
+  - wall items covering windows
+  - items outside every room
+
+  Also distances to walls, wall mounting, and footprint area.
+
+- Fixed the door swing side: "in" doors now open into the room.
+- Walls have an optional `material`. The change is additive, so `schemaVersion` stays 1.
+- 57 geometry tests (11 new).
+
+### BE (`apps/api`)
+
+- `GET /v1/products/variants?ids=`: what the planner needs for each variant (size, placement
+  rule, price, stock, model LOD URLs). Published products only.
+- `GET /v1/designs/:id/bom`: the bill of materials, with **live** price and stock, a status per
+  line, a per-vendor breakdown, and the subtotal of the lines that can be bought.
+- **Share links**:
+  - `POST` and `DELETE /v1/designs/:id/share` turn a link on and off
+  - public `GET /v1/shared/:token`
+  - migration `0006_design_share` adds the unique `share_token` column
+- 4 new integration tests (120 API tests in total). OpenAPI client regenerated.
+
+### FE (`apps/web`)
+
+- **3D view** generated from the plan:
+  - walls with door and window cut-outs, floors with their materials, ceilings
+  - soft lighting and shadows; orbit controls
+  - a **cutaway**: walls between the camera and the room drop to 30 cm
+- **2D / split / 3D** view switch. Both views edit the same store, so they always agree.
+- **Furnishing**:
+  - from the product panel, drag a product onto either view, or press **Add** to place it in the
+    selected room
+  - placement rules by category (floor / wall / ceiling / on-surface)
+  - snapping flush to walls and edge-to-edge to items (Alt turns snapping off)
+  - drag items in 2D and 3D
+  - rotate in 15° steps (buttons, R / Shift+R) or by typing an angle
+  - lock, delete, and **swap the variant in place**
+  - all of it can be undone
+- **Live warnings**: in 2D, items with a problem get an orange outline, and the selected item's
+  properties list its warnings. **Distance-to-wall labels** show while dragging.
+- **Measuring tool (M)** in both views. In 2D it snaps to corners, walls and item corners; in 3D
+  it snaps to item bounding-box corners.
+- **Product panel**: search, a category filter and a **"Fits in this room"** filter.
+- **Floor material** per room, and **wall finish** per wall or for all of a room's walls.
+- **Design summary**: live total, line items, per-vendor breakdown, stock and fit warnings.
+  - **Add whole design to cart** saves first, then adds the lines that are in stock, using live
+    prices.
+  - **Share link**: copy it, or stop sharing.
+- **Read-only shared page** `/{locale}/s/{token}`: no login. Visitors can view, orbit, measure
+  and see the summary.
+- English and Arabic strings for everything new.
+
+### Sprint 7 acceptance criteria
+
+| Criterion                                                                   | Status                                                                                                                                |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| A 200 cm sofa measures exactly 200 cm with the measuring tool in both views | ✅ e2e measures the seeded 2000 mm sofa with the 2D tool and, through the live 3D camera, with the 3D tool: "200 cm" in both          |
+| An item overlapping a wall or blocking a door swing shows a warning         | ✅ geometry unit tests + e2e ("Overlaps a wall", "Blocks a door swing", summary "2 items need attention")                             |
+| A 12-item design goes to the cart in one click with correct totals          | ✅ e2e: 12 items from 4 products → one click → 4 cart lines, subtotal AED 5,250.00 (equal to the design total)                        |
+| 60 fps on a mid-range laptop with 50 items                                  | ⚠️ e2e renders 50 items and the FPS probe reports frames; 60 fps must be checked by hand on real hardware (headless uses software GL) |
+
+### Verification (2026-12-08)
+
+| Check                                                                | Result                                |
+| -------------------------------------------------------------------- | ------------------------------------- |
+| `pnpm format:check`, `lint`, `typecheck`, `test`, `build`            | ✅                                    |
+| `packages/geometry` / `scene-schema`                                 | ✅ 57 / 16 passed                     |
+| `apps/api` (unit + integration)                                      | ✅ 120 passed                         |
+| `apps/web` unit                                                      | ✅ 41 passed (8 new furnishing tests) |
+| Web shell Playwright (desktop + mobile)                              | ✅ 20 passed                          |
+| Full-stack Playwright (Sprints 1, 2, 4, 5, 6 and 7), **repeated 3×** | ✅ 66/66                              |
+| OpenAPI client regenerated                                           | ✅                                    |
+
+### Notes
+
+- The shell test for the locale switcher now uses `/cart`, because `/planner` has required
+  sign-in since Sprint 6.
+- To check the frame rate by hand, open a design with `?fps=1`; the 3D view shows it in a corner.
 
 ---
 
@@ -612,15 +705,13 @@ Found by repeating the full-stack suite:
 - Local machine note: an early compose run used the project name `3d-design`. Its unused Docker
   volumes (`3d-design_*`) can be removed with `docker volume rm` if wanted.
 
-## Next: Sprint 7 — 3D view and drag-and-drop furnishing
+## Next: Sprint 8 — Floor plan upload and recognition
 
-- 3D generated from the plan: extruded walls with door and window cut-outs, floors, ceilings
-- a synced 2D/3D split view
-- a product panel to drag catalog items in, with placement rules by category, snapping and
-  rotation
-- collision and clearance warnings (`packages/geometry`), distance-to-wall labels
-- swapping variants, locking items
-- a design summary with total price, and **"add whole design to cart"** (the bulk cart endpoint
-  already exists)
-- Acceptance: a 200 cm sofa measures 200 cm in both views; overlap and door-swing warnings; a
-  12-item design goes to the cart in one click; 60 fps with 50 items
+- `POST /recognize-plan` AI job: PDF to image, clean-up, wall/door/window segmentation,
+  vectorising, room polygons, and Claude reading room labels and dimension text to propose a
+  scale. The output is a scene JSON with a confidence for each element.
+- An evaluation set of 100+ labelled plans; the target is ≥ 85% of walls correct.
+- An `ai-jobs` module with WebSocket progress; an upload flow; an overlay on the original image;
+  a calibration tool; "accept and edit" into the 2D editor.
+- The 2D editor, scene schema and geometry from Sprints 6 and 7 are what a recognised plan lands
+  in.

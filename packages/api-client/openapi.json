@@ -2864,6 +2864,39 @@
         ]
       }
     },
+    "/v1/products/variants": {
+      "get": {
+        "operationId": "plannerVariants",
+        "parameters": [
+          {
+            "name": "ids",
+            "required": true,
+            "in": "query",
+            "description": "Comma-separated variant ids (max 200)",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PlannerVariantDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Variant details for the planner (size, placement, model, price)",
+        "tags": [
+          "storefront"
+        ]
+      }
+    },
     "/v1/products/sitemap": {
       "get": {
         "operationId": "productSitemap",
@@ -4527,6 +4560,135 @@
         ]
       }
     },
+    "/v1/designs/{id}/bom": {
+      "get": {
+        "operationId": "designBom",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BomDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Bill of materials with live prices and stock",
+        "tags": [
+          "planner: designs"
+        ]
+      }
+    },
+    "/v1/designs/{id}/share": {
+      "post": {
+        "operationId": "shareDesign",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShareDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Turn on a read-only share link",
+        "tags": [
+          "planner: designs"
+        ]
+      },
+      "delete": {
+        "operationId": "unshareDesign",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Turn off the share link",
+        "tags": [
+          "planner: designs"
+        ]
+      }
+    },
     "/v1/designs/{id}/scene": {
       "put": {
         "operationId": "saveDesignScene",
@@ -4600,6 +4762,47 @@
         "summary": "Save the scene (autosave). Fails with 409 REVISION_CONFLICT if edited elsewhere.",
         "tags": [
           "planner: designs"
+        ]
+      }
+    },
+    "/v1/shared/{token}": {
+      "get": {
+        "operationId": "getSharedDesign",
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SharedDesignDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A shared design, read-only (no sign-in needed)",
+        "tags": [
+          "planner: shared designs"
         ]
       }
     }
@@ -6431,6 +6634,102 @@
           "categorySlug"
         ]
       },
+      "PlannerVariantDto": {
+        "type": "object",
+        "properties": {
+          "variantId": {
+            "type": "string"
+          },
+          "productId": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "titleEn": {
+            "type": "string"
+          },
+          "titleAr": {
+            "type": "string"
+          },
+          "nameEn": {
+            "type": "string"
+          },
+          "nameAr": {
+            "type": "string"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "categorySlug": {
+            "type": "string"
+          },
+          "placement": {
+            "type": "string",
+            "enum": [
+              "floor",
+              "wall",
+              "ceiling",
+              "on_surface",
+              "outdoor"
+            ]
+          },
+          "widthMm": {
+            "type": "number"
+          },
+          "depthMm": {
+            "type": "number"
+          },
+          "heightMm": {
+            "type": "number"
+          },
+          "priceMinor": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "stock": {
+            "type": "number"
+          },
+          "modelUrls": {
+            "description": "Approved model LODs (empty = draw a box)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "imageUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "colour": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "variantId",
+          "productId",
+          "slug",
+          "titleEn",
+          "titleAr",
+          "nameEn",
+          "nameAr",
+          "sku",
+          "categorySlug",
+          "placement",
+          "widthMm",
+          "depthMm",
+          "heightMm",
+          "priceMinor",
+          "currency",
+          "stock",
+          "modelUrls",
+          "imageUrl",
+          "colour"
+        ]
+      },
       "SitemapEntryDto": {
         "type": "object",
         "properties": {
@@ -7611,6 +7910,162 @@
           "updatedAt"
         ]
       },
+      "BomLineDto": {
+        "type": "object",
+        "properties": {
+          "variantId": {
+            "type": "string"
+          },
+          "productId": {
+            "type": "string",
+            "nullable": true
+          },
+          "slug": {
+            "type": "string",
+            "nullable": true
+          },
+          "titleEn": {
+            "type": "string"
+          },
+          "titleAr": {
+            "type": "string"
+          },
+          "variantNameEn": {
+            "type": "string"
+          },
+          "variantNameAr": {
+            "type": "string"
+          },
+          "sku": {
+            "type": "string",
+            "nullable": true
+          },
+          "quantity": {
+            "type": "number",
+            "description": "How many of this variant the design contains"
+          },
+          "unitPriceMinor": {
+            "type": "number",
+            "description": "Live price (minor units)"
+          },
+          "lineTotalMinor": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "stock": {
+            "type": "number",
+            "description": "Live stock"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "in_stock",
+              "insufficient_stock",
+              "out_of_stock",
+              "unavailable"
+            ]
+          },
+          "vendorId": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "variantId",
+          "productId",
+          "slug",
+          "titleEn",
+          "titleAr",
+          "variantNameEn",
+          "variantNameAr",
+          "sku",
+          "quantity",
+          "unitPriceMinor",
+          "lineTotalMinor",
+          "currency",
+          "stock",
+          "status",
+          "vendorId"
+        ]
+      },
+      "BomVendorDto": {
+        "type": "object",
+        "properties": {
+          "vendorId": {
+            "type": "string"
+          },
+          "vendorName": {
+            "type": "string"
+          },
+          "itemCount": {
+            "type": "number"
+          },
+          "subtotalMinor": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "vendorId",
+          "vendorName",
+          "itemCount",
+          "subtotalMinor"
+        ]
+      },
+      "BomDto": {
+        "type": "object",
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BomLineDto"
+            }
+          },
+          "vendors": {
+            "description": "Per-vendor breakdown",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BomVendorDto"
+            }
+          },
+          "itemCount": {
+            "type": "number",
+            "description": "Items placed in the design"
+          },
+          "subtotalMinor": {
+            "type": "number",
+            "description": "Sum of buyable lines (live prices)"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "allAvailable": {
+            "type": "boolean",
+            "description": "True when every item can be bought in the placed quantity"
+          }
+        },
+        "required": [
+          "lines",
+          "vendors",
+          "itemCount",
+          "subtotalMinor",
+          "currency",
+          "allAvailable"
+        ]
+      },
+      "ShareDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "Read-only token; the web page is /s/{token}"
+          }
+        },
+        "required": [
+          "token"
+        ]
+      },
       "SaveSceneDto": {
         "type": "object",
         "properties": {
@@ -7627,6 +8082,32 @@
         "required": [
           "scene",
           "baseRevision"
+        ]
+      },
+      "SharedDesignDto": {
+        "type": "object",
+        "properties": {
+          "designName": {
+            "type": "string"
+          },
+          "homeName": {
+            "type": "string"
+          },
+          "scene": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Scene JSON (packages/scene-schema, units: mm)"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "designName",
+          "homeName",
+          "scene",
+          "updatedAt"
         ]
       }
     }

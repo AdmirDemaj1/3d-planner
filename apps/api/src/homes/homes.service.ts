@@ -5,6 +5,7 @@ import {
   NotFoundException,
   type OnApplicationBootstrap,
 } from "@nestjs/common";
+import { randomBytes } from "node:crypto";
 import type { Scene } from "@homecraft/scene-schema";
 import { ErrorCode } from "../common/error-response.js";
 import type { Design, Prisma, SamplePlan } from "../generated/prisma/client.js";
@@ -12,6 +13,8 @@ import { PrismaService } from "../prisma/prisma.service.js";
 import { buildPlan } from "../samples/plan-builder.js";
 import { SAMPLE_SPECS } from "../samples/sample-specs.js";
 import type {
+  BomDto,
+  BomLineDto,
   CreateHomeDto,
   CreateSampleDto,
   DesignDto,
@@ -19,6 +22,7 @@ import type {
   HomeDto,
   SampleSummaryDto,
   SaveResultDto,
+  SharedDesignDto,
   UpdateSampleDto,
 } from "./homes.dto.js";
 import { blankScene, sceneAreaMm2, sceneRoomCount, validateScene } from "./scene-validation.js";
@@ -287,6 +291,132 @@ export class HomesService implements OnApplicationBootstrap {
       revision: saved.revision,
       updatedAt: saved.updatedAt.toISOString(),
       areaMm2: sceneAreaMm2(scene),
+    };
+  }
+
+  // ---------------------------------------------------------------------------
+  // Bill of materials and sharing (Sprint 7)
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Bill of materials with live prices and stock: what "Add whole design to cart" will buy.
+   * Items whose product is unpublished or deleted are listed as unavailable, never priced.
+   */
+  async bom(ownerId: string, id: string): Promise<BomDto> {
+    const design = await this.ownDesign(ownerId, id);
+    const scene = design.scene as unknown as Scene;
+    const counts = new Map<string, number>();
+    for (const item of scene.floors.flatMap((f) => f.items)) {
+      counts.set(item.variantId, (counts.get(item.variantId) ?? 0) + 1);
+    }
+    const variants = await this.prisma.productVariant.findMany({
+      where: { id: { in: [...counts.keys()] } },
+      include: {
+        product: {
+          include: { vendor: { select: { id: true, legalName: true, tradeName: true } } },
+        },
+      },
+    });
+    const byId = new Map(variants.map((v) => [v.id, v]));
+
+    const lines: BomLineDto[] = [...counts.entries()].map(([variantId, quantity]) => {
+      const v = byId.get(variantId);
+      if (!v || v.product.status !== "published") {
+        return {
+          variantId,
+          productId: v?.productId ?? null,
+          slug: v?.product.slug ?? null,
+          titleEn: v?.product.titleEn ?? "Unavailable product",
+          titleAr: v?.product.titleAr ?? "منتج غير متاح",
+          variantNameEn: v?.nameEn ?? "",
+          variantNameAr: v?.nameAr ?? "",
+          sku: v?.sku ?? null,
+          quantity,
+          unitPriceMinor: 0,
+          lineTotalMinor: 0,
+          currency: v?.currency ?? "AED",
+          stock: 0,
+          status: "unavailable" as const,
+          vendorId: v?.product.vendorId ?? null,
+        };
+      }
+      const status =
+        v.stock === 0 ? "out_of_stock" : v.stock < quantity ? "insufficient_stock" : "in_stock";
+      return {
+        variantId,
+        productId: v.productId,
+        slug: v.product.slug,
+        titleEn: v.product.titleEn,
+        titleAr: v.product.titleAr,
+        variantNameEn: v.nameEn,
+        variantNameAr: v.nameAr,
+        sku: v.sku,
+        quantity,
+        unitPriceMinor: v.priceMinor,
+        lineTotalMinor: v.priceMinor * quantity,
+        currency: v.currency,
+        stock: v.stock,
+        status,
+        vendorId: v.product.vendorId,
+      };
+    });
+    lines.sort((a, b) => b.lineTotalMinor - a.lineTotalMinor);
+
+    const buyable = lines.filter((l) => l.status === "in_stock");
+    const vendors = new Map<
+      string,
+      { vendorId: string; vendorName: string; itemCount: number; subtotalMinor: number }
+    >();
+    for (const l of buyable) {
+      const v = byId.get(l.variantId)!.product.vendor;
+      const entry = vendors.get(v.id) ?? {
+        vendorId: v.id,
+        vendorName: v.tradeName ?? v.legalName,
+        itemCount: 0,
+        subtotalMinor: 0,
+      };
+      entry.itemCount += l.quantity;
+      entry.subtotalMinor += l.lineTotalMinor;
+      vendors.set(v.id, entry);
+    }
+    return {
+      lines,
+      vendors: [...vendors.values()],
+      itemCount: [...counts.values()].reduce((a, b) => a + b, 0),
+      subtotalMinor: buyable.reduce((sum, l) => sum + l.lineTotalMinor, 0),
+      currency: lines[0]?.currency ?? "AED",
+      allAvailable: lines.every((l) => l.status === "in_stock"),
+    };
+  }
+
+  /** Creates (or returns) the read-only share token. */
+  async share(ownerId: string, id: string): Promise<{ token: string }> {
+    const design = await this.ownDesign(ownerId, id);
+    if (design.shareToken) return { token: design.shareToken };
+    const token = randomBytes(18).toString("base64url");
+    await this.prisma.design.update({ where: { id }, data: { shareToken: token } });
+    return { token };
+  }
+
+  async unshare(ownerId: string, id: string): Promise<void> {
+    await this.ownDesign(ownerId, id);
+    await this.prisma.design.update({ where: { id }, data: { shareToken: null } });
+  }
+
+  async shared(token: string): Promise<SharedDesignDto> {
+    const design = token
+      ? await this.prisma.design.findUnique({
+          where: { shareToken: token },
+          include: { home: { select: { name: true } } },
+        })
+      : null;
+    if (!design)
+      throw new NotFoundException("This link is not valid (it may have been turned off)");
+    return {
+      designName: design.name,
+      homeName: design.home.name,
+      scene: design.scene as Record<string, unknown>,
+      updatedAt: design.updatedAt.toISOString(),
     };
   }
 }

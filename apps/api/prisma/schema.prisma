@@ -578,6 +578,8 @@ model Design {
   revision      Int          @default(1)
   schemaVersion Int          @map("schema_version")
   scene         Json
+  /// Set when the owner shares a read-only link (Sprint 7); random, unguessable.
+  shareToken    String?      @unique @map("share_token")
   createdAt     DateTime     @default(now()) @map("created_at")
   updatedAt     DateTime     @updatedAt @map("updated_at")
 

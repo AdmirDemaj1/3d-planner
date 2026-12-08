@@ -5,8 +5,9 @@ import { create } from "zustand";
 import type { Command } from "./commands";
 import { createHistory } from "./history";
 
-export type Tool = "select" | "wall" | "room" | "door" | "window";
-export type Selection = { kind: "wall" | "opening" | "room"; id: string } | null;
+export type Tool = "select" | "wall" | "room" | "door" | "window" | "measure";
+export type Selection = { kind: "wall" | "opening" | "room" | "item"; id: string } | null;
+export type ViewMode = "2d" | "3d" | "split";
 export type Unit = "cm" | "in";
 
 interface PlannerState {
@@ -19,6 +20,9 @@ interface PlannerState {
   selection: Selection;
   unit: Unit;
   wallThickness: number;
+  view: ViewMode;
+  /** Shared links: everything is viewable, nothing is editable. */
+  readOnly: boolean;
 }
 
 let history = createHistory({ schemaVersion: 1, units: "mm", floors: [] });
@@ -30,6 +34,8 @@ export const usePlanner = create<PlannerState>(() => ({
   selection: null,
   unit: "cm",
   wallThickness: 150,
+  view: "split",
+  readOnly: false,
 }));
 
 function sync(changed: boolean): void {
@@ -43,20 +49,29 @@ function sync(changed: boolean): void {
     !sel ||
     (sel.kind === "wall" && floor?.walls.some((w) => w.id === sel.id)) ||
     (sel.kind === "opening" && floor?.openings.some((o) => o.id === sel.id)) ||
-    (sel.kind === "room" && floor?.rooms.some((r) => r.id === sel.id));
+    (sel.kind === "room" && floor?.rooms.some((r) => r.id === sel.id)) ||
+    (sel.kind === "item" && floor?.items.some((i) => i.id === sel.id));
   usePlanner.setState({ ...next, version: s.version + 1, selection: exists ? sel : null });
 }
 
 export const planner = {
-  load(scene: Scene): void {
+  load(scene: Scene, options: { readOnly?: boolean } = {}): void {
     history = createHistory(scene);
     const unit =
       (typeof window !== "undefined" && window.localStorage.getItem("hc.unit")) === "in"
         ? "in"
         : "cm";
-    usePlanner.setState({ ...history.state(), version: 0, tool: "select", selection: null, unit });
+    usePlanner.setState({
+      ...history.state(),
+      version: 0,
+      tool: "select",
+      selection: null,
+      unit,
+      readOnly: options.readOnly ?? false,
+    });
   },
   dispatch(cmd: Command): boolean {
+    if (usePlanner.getState().readOnly) return false;
     const changed = history.dispatch(cmd);
     sync(changed);
     return changed;
@@ -70,4 +85,5 @@ export const planner = {
     usePlanner.setState({ unit });
   },
   setWallThickness: (wallThickness: number) => usePlanner.setState({ wallThickness }),
+  setView: (view: ViewMode) => usePlanner.setState({ view }),
 };

@@ -243,3 +243,110 @@ export class DesignDto {
   @ApiProperty({ format: "date-time" })
   updatedAt!: string;
 }
+
+export const BOM_STATUSES = [
+  "in_stock",
+  "insufficient_stock",
+  "out_of_stock",
+  "unavailable",
+] as const;
+
+export class BomLineDto {
+  @ApiProperty()
+  variantId!: string;
+
+  @ApiProperty({ type: String, nullable: true })
+  productId!: string | null;
+
+  @ApiProperty({ type: String, nullable: true })
+  slug!: string | null;
+
+  @ApiProperty()
+  titleEn!: string;
+
+  @ApiProperty()
+  titleAr!: string;
+
+  @ApiProperty()
+  variantNameEn!: string;
+
+  @ApiProperty()
+  variantNameAr!: string;
+
+  @ApiProperty({ type: String, nullable: true })
+  sku!: string | null;
+
+  @ApiProperty({ description: "How many of this variant the design contains" })
+  quantity!: number;
+
+  @ApiProperty({ description: "Live price (minor units)" })
+  unitPriceMinor!: number;
+
+  @ApiProperty()
+  lineTotalMinor!: number;
+
+  @ApiProperty()
+  currency!: string;
+
+  @ApiProperty({ description: "Live stock" })
+  stock!: number;
+
+  @ApiProperty({ enum: BOM_STATUSES })
+  status!: (typeof BOM_STATUSES)[number];
+
+  @ApiProperty({ type: String, nullable: true })
+  vendorId!: string | null;
+}
+
+export class BomVendorDto {
+  @ApiProperty()
+  vendorId!: string;
+
+  @ApiProperty()
+  vendorName!: string;
+
+  @ApiProperty()
+  itemCount!: number;
+
+  @ApiProperty()
+  subtotalMinor!: number;
+}
+
+export class BomDto {
+  @ApiProperty({ type: BomLineDto, isArray: true })
+  lines!: BomLineDto[];
+
+  @ApiProperty({ type: BomVendorDto, isArray: true, description: "Per-vendor breakdown" })
+  vendors!: BomVendorDto[];
+
+  @ApiProperty({ description: "Items placed in the design" })
+  itemCount!: number;
+
+  @ApiProperty({ description: "Sum of buyable lines (live prices)" })
+  subtotalMinor!: number;
+
+  @ApiProperty()
+  currency!: string;
+
+  @ApiProperty({ description: "True when every item can be bought in the placed quantity" })
+  allAvailable!: boolean;
+}
+
+export class ShareDto {
+  @ApiProperty({ description: "Read-only token; the web page is /s/{token}" })
+  token!: string;
+}
+
+export class SharedDesignDto {
+  @ApiProperty()
+  designName!: string;
+
+  @ApiProperty()
+  homeName!: string;
+
+  @ApiProperty({ type: "object", additionalProperties: true, description: SCENE_DOC })
+  scene!: Record<string, unknown>;
+
+  @ApiProperty({ format: "date-time" })
+  updatedAt!: string;
+}

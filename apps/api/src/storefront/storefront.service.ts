@@ -4,6 +4,7 @@ import { PrismaService } from "../prisma/prisma.service.js";
 import { type ProductSearchDoc, SearchService } from "../search/search.service.js";
 import type {
   FacetValueDto,
+  PlannerVariantDto,
   ProductCardDto,
   PublicProductDto,
   SearchProductsQueryDto,
@@ -181,6 +182,44 @@ export class StorefrontService {
       })),
       updatedAt: p.updatedAt.toISOString(),
     };
+  }
+
+  /** Batch lookup for the planner (published products only; unknown ids are omitted). */
+  async variants(ids: string[]): Promise<PlannerVariantDto[]> {
+    if (ids.length === 0) return [];
+    const rows = await this.prisma.productVariant.findMany({
+      where: { id: { in: ids }, product: { status: "published" } },
+      include: {
+        activeAsset: true,
+        product: {
+          include: {
+            category: true,
+            media: { orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], take: 1 },
+          },
+        },
+      },
+    });
+    return rows.map((v) => ({
+      variantId: v.id,
+      productId: v.productId,
+      slug: v.product.slug,
+      titleEn: v.product.titleEn,
+      titleAr: v.product.titleAr,
+      nameEn: v.nameEn,
+      nameAr: v.nameAr,
+      sku: v.sku,
+      categorySlug: v.product.category.slug,
+      placement: v.product.placement ?? v.product.category.placement,
+      widthMm: v.widthMm,
+      depthMm: v.depthMm,
+      heightMm: v.heightMm,
+      priceMinor: v.priceMinor,
+      currency: v.currency,
+      stock: v.stock,
+      modelUrls: v.activeAsset ? toAssetDto(v.activeAsset).lodUrls : [],
+      imageUrl: v.product.media[0] ? `/v1/media/${v.product.media[0].id}` : null,
+      colour: v.colour,
+    }));
   }
 
   async sitemap(): Promise<SitemapEntryDto[]> {

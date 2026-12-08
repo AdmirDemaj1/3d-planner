@@ -7,7 +7,15 @@ import {
   wallLength,
   withWallLength,
 } from "@homecraft/geometry";
-import type { DoorSwing, Floor, Opening, Room, RoomType, Scene } from "@homecraft/scene-schema";
+import type {
+  DoorSwing,
+  Floor,
+  Opening,
+  PlacedItem,
+  Room,
+  RoomType,
+  Scene,
+} from "@homecraft/scene-schema";
 
 /**
  * Every planner edit is a Command: a pure function from scene to scene. Undo/redo keeps the
@@ -40,7 +48,28 @@ export type Command =
     }
   | { type: "deleteOpening"; id: string }
   | { type: "updateRoom"; id: string; patch: { name?: string; type?: RoomType } }
-  | { type: "setCeilingHeight"; value: number };
+  | { type: "setCeilingHeight"; value: number }
+  // --- furnishing (Sprint 7) ---
+  | {
+      type: "addItem";
+      variantId: string;
+      pos: [number, number, number];
+      rotY: number;
+      wallId?: string | null;
+    }
+  | {
+      type: "moveItem";
+      id: string;
+      pos: [number, number, number];
+      rotY?: number;
+      wallId?: string | null;
+    }
+  | { type: "rotateItem"; id: string; rotY: number }
+  | { type: "deleteItem"; id: string }
+  | { type: "setItemLocked"; id: string; locked: boolean }
+  | { type: "swapVariant"; id: string; variantId: string }
+  | { type: "setRoomFloor"; id: string; material: string }
+  | { type: "setWallMaterial"; ids: string[]; material: string };
 
 export const MIN_WALL_MM = 100;
 export const MIN_CEILING_MM = 2000;
@@ -50,6 +79,37 @@ const SAME_POINT_MM = 1;
 const same = (p: readonly [number, number], q: readonly [number, number]) =>
   Math.abs(p[0] - q[0]) <= SAME_POINT_MM && Math.abs(p[1] - q[1]) <= SAME_POINT_MM;
 const round = (p: readonly [number, number]): Pt => [Math.round(p[0]), Math.round(p[1])];
+
+/** Rotation normalised to [0, 360) with 0.01° precision. */
+export function normalizeRotation(deg: number): number {
+  const r = Math.round((((deg % 360) + 360) % 360) * 100) / 100;
+  return r >= 360 ? 0 : r;
+}
+
+const roundPos = (p: readonly [number, number, number]): [number, number, number] => [
+  Math.round(p[0]),
+  Math.max(0, Math.round(p[1])),
+  Math.round(p[2]),
+];
+
+/** Applies `fn` to an unlocked item; locked items cannot be moved, rotated or deleted. */
+function updateItem(
+  floor: Floor,
+  id: string,
+  fn: (item: PlacedItem) => PlacedItem | null,
+  allowLocked = false,
+): Floor {
+  const item = floor.items.find((i) => i.id === id);
+  if (!item || (item.locked && !allowLocked)) return floor;
+  const next = fn(item);
+  if (next === item) return floor;
+  return {
+    ...floor,
+    items: next
+      ? floor.items.map((i) => (i.id === id ? next : i))
+      : floor.items.filter((i) => i.id !== id),
+  };
+}
 
 /** Allocates ids not used anywhere on the floor (`w1`, `w2`, …). */
 function idAllocator(floor: Floor) {
@@ -226,6 +286,75 @@ function applyToFloor(floor: Floor, cmd: Command): Floor {
           return next;
         }),
       };
+    case "addItem": {
+      const nextId = idAllocator(floor);
+      const item: PlacedItem = {
+        id: nextId("i"),
+        variantId: cmd.variantId,
+        pos: roundPos(cmd.pos),
+        rotY: normalizeRotation(cmd.rotY),
+        ...(cmd.wallId ? { wallId: cmd.wallId } : {}),
+      };
+      return { ...floor, items: [...floor.items, item] };
+    }
+    case "moveItem":
+      return updateItem(floor, cmd.id, (item) => {
+        const next: PlacedItem = { ...item, pos: roundPos(cmd.pos) };
+        if (cmd.rotY !== undefined) next.rotY = normalizeRotation(cmd.rotY);
+        if (cmd.wallId !== undefined) {
+          if (cmd.wallId) next.wallId = cmd.wallId;
+          else delete next.wallId;
+        }
+        const same =
+          next.pos.every((v, i) => v === item.pos[i]) &&
+          next.rotY === item.rotY &&
+          next.wallId === item.wallId;
+        return same ? item : next;
+      });
+    case "rotateItem":
+      return updateItem(floor, cmd.id, (item) => {
+        const rotY = normalizeRotation(cmd.rotY);
+        return rotY === item.rotY ? item : { ...item, rotY };
+      });
+    case "deleteItem":
+      return updateItem(floor, cmd.id, () => null);
+    case "setItemLocked":
+      return updateItem(
+        floor,
+        cmd.id,
+        (item) => {
+          if (!!item.locked === cmd.locked) return item;
+          const next = { ...item };
+          if (cmd.locked) next.locked = true;
+          else delete next.locked;
+          return next;
+        },
+        true,
+      );
+    case "swapVariant":
+      return updateItem(
+        floor,
+        cmd.id,
+        (item) => (item.variantId === cmd.variantId ? item : { ...item, variantId: cmd.variantId }),
+        true,
+      );
+    case "setRoomFloor":
+      return {
+        ...floor,
+        rooms: floor.rooms.map((r) =>
+          r.id === cmd.id && r.floorMaterial !== cmd.material
+            ? { ...r, floorMaterial: cmd.material }
+            : r,
+        ),
+      };
+    case "setWallMaterial": {
+      const ids = new Set(cmd.ids);
+      if (!floor.walls.some((w) => ids.has(w.id) && w.material !== cmd.material)) return floor;
+      return {
+        ...floor,
+        walls: floor.walls.map((w) => (ids.has(w.id) ? { ...w, material: cmd.material } : w)),
+      };
+    }
     case "setCeilingHeight": {
       const value = Math.round(Math.min(MAX_CEILING_MM, Math.max(MIN_CEILING_MM, cmd.value)));
       return value === floor.ceilingHeight ? floor : { ...floor, ceilingHeight: value };

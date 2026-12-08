@@ -707,6 +707,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/products/variants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Variant details for the planner (size, placement, model, price) */
+        get: operations["plannerVariants"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/products/sitemap": {
         parameters: {
             query?: never;
@@ -1123,6 +1140,41 @@ export interface paths {
         patch: operations["renameDesign"];
         trace?: never;
     };
+    "/v1/designs/{id}/bom": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bill of materials with live prices and stock */
+        get: operations["designBom"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/designs/{id}/share": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Turn on a read-only share link */
+        post: operations["shareDesign"];
+        /** Turn off the share link */
+        delete: operations["unshareDesign"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/designs/{id}/scene": {
         parameters: {
             query?: never;
@@ -1133,6 +1185,23 @@ export interface paths {
         get?: never;
         /** Save the scene (autosave). Fails with 409 REVISION_CONFLICT if edited elsewhere. */
         put: operations["saveDesignScene"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/shared/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A shared design, read-only (no sign-in needed) */
+        get: operations["getSharedDesign"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -1703,6 +1772,29 @@ export interface components {
             titleAr: string;
             categorySlug: string;
         };
+        PlannerVariantDto: {
+            variantId: string;
+            productId: string;
+            slug: string;
+            titleEn: string;
+            titleAr: string;
+            nameEn: string;
+            nameAr: string;
+            sku: string;
+            categorySlug: string;
+            /** @enum {string} */
+            placement: "floor" | "wall" | "ceiling" | "on_surface" | "outdoor";
+            widthMm: number;
+            depthMm: number;
+            heightMm: number;
+            priceMinor: number;
+            currency: string;
+            stock: number;
+            /** @description Approved model LODs (empty = draw a box) */
+            modelUrls: string[];
+            imageUrl: string | null;
+            colour: string | null;
+        };
         SitemapEntryDto: {
             slug: string;
             /** Format: date-time */
@@ -2026,6 +2118,49 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        BomLineDto: {
+            variantId: string;
+            productId: string | null;
+            slug: string | null;
+            titleEn: string;
+            titleAr: string;
+            variantNameEn: string;
+            variantNameAr: string;
+            sku: string | null;
+            /** @description How many of this variant the design contains */
+            quantity: number;
+            /** @description Live price (minor units) */
+            unitPriceMinor: number;
+            lineTotalMinor: number;
+            currency: string;
+            /** @description Live stock */
+            stock: number;
+            /** @enum {string} */
+            status: "in_stock" | "insufficient_stock" | "out_of_stock" | "unavailable";
+            vendorId: string | null;
+        };
+        BomVendorDto: {
+            vendorId: string;
+            vendorName: string;
+            itemCount: number;
+            subtotalMinor: number;
+        };
+        BomDto: {
+            lines: components["schemas"]["BomLineDto"][];
+            /** @description Per-vendor breakdown */
+            vendors: components["schemas"]["BomVendorDto"][];
+            /** @description Items placed in the design */
+            itemCount: number;
+            /** @description Sum of buyable lines (live prices) */
+            subtotalMinor: number;
+            currency: string;
+            /** @description True when every item can be bought in the placed quantity */
+            allAvailable: boolean;
+        };
+        ShareDto: {
+            /** @description Read-only token; the web page is /s/{token} */
+            token: string;
+        };
         SaveSceneDto: {
             /** @description Scene JSON (packages/scene-schema, units: mm) */
             scene: {
@@ -2033,6 +2168,16 @@ export interface components {
             };
             /** @description The revision this edit is based on; 409 REVISION_CONFLICT if it is not the latest */
             baseRevision: number;
+        };
+        SharedDesignDto: {
+            designName: string;
+            homeName: string;
+            /** @description Scene JSON (packages/scene-schema, units: mm) */
+            scene: {
+                [key: string]: unknown;
+            };
+            /** Format: date-time */
+            updatedAt: string;
         };
     };
     responses: never;
@@ -3857,6 +4002,28 @@ export interface operations {
             };
         };
     };
+    plannerVariants: {
+        parameters: {
+            query: {
+                /** @description Comma-separated variant ids (max 200) */
+                ids: unknown;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlannerVariantDto"][];
+                };
+            };
+        };
+    };
     productSitemap: {
         parameters: {
             query?: never;
@@ -4941,6 +5108,91 @@ export interface operations {
             };
         };
     };
+    designBom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BomDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    shareDesign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShareDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    unshareDesign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     saveDesignScene: {
         parameters: {
             query?: never;
@@ -4983,6 +5235,35 @@ export interface operations {
             };
             /** @description REVISION_CONFLICT */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getSharedDesign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SharedDesignDto"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

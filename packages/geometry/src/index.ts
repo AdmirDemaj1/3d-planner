@@ -3,3 +3,4 @@ export * from "./polygon.js";
 export * from "./walls.js";
 export * from "./snap.js";
 export * from "./rooms.js";
+export * from "./fit.js";

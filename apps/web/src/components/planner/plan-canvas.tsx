@@ -1,7 +1,10 @@
 "use client";
 
 import {
+  checkFit,
+  distancesToWalls,
   doorSwingArc,
+  itemFootprint,
   formatAreaM2,
   formatLength,
   placeOpening,
@@ -22,7 +25,10 @@ import type Konva from "konva";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Circle, Group, Layer, Line, Rect, Stage, Text } from "react-konva";
+import { VARIANT_MIME, addVariantAt } from "@/planner/actions";
+import { sizeOf, useCatalog } from "@/planner/catalog";
 import { type Pt, vertices } from "@/planner/commands";
+import { fitItems, placeItem } from "@/planner/placement";
 import { planner, usePlanner } from "@/planner/store";
 import { fromDisplay } from "@/planner/units";
 
@@ -99,7 +105,9 @@ function sceneBounds(
 
 export function PlanCanvas() {
   const t = useTranslations("planner");
-  const { scene, tool, selection, unit, wallThickness } = usePlanner();
+  const { scene, tool, selection, unit, wallThickness, readOnly } = usePlanner();
+  const variants = useCatalog((s) => s.variants);
+  const sizes = useMemo(() => sizeOf(variants), [variants]);
   const floor = scene.floors[0];
   const containerRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 800, height: 600 });
@@ -114,6 +122,14 @@ export function PlanCanvas() {
   const panRef = useRef<{ sx: number; sy: number; ox: number; oy: number } | null>(null);
   const [typed, setTyped] = useState("");
   const typedRef = useRef<HTMLInputElement>(null);
+  const [dragItem, setDragItem] = useState<{
+    id: string;
+    offset: Pt;
+    pos: [number, number, number];
+    rotY: number;
+    wallId: string | null;
+  } | null>(null);
+  const [measure, setMeasure] = useState<Pt[]>([]);
 
   useEffect(() => {
     const el = containerRef.current;
@@ -154,7 +170,25 @@ export function PlanCanvas() {
     setChain([]);
     setRoomStart(null);
     setTyped("");
+    setMeasure([]);
   }, [tool]);
+
+  // Items as drawn (with the dragged item at its preview position) and their fit warnings.
+  const shownItems = useMemo(
+    () =>
+      (floor?.items ?? []).map((i) =>
+        dragItem && dragItem.id === i.id ? { ...i, pos: dragItem.pos, rotY: dragItem.rotY } : i,
+      ),
+    [floor, dragItem],
+  );
+  const warned = useMemo(() => {
+    if (!floor) return new Set<string>();
+    return new Set(
+      checkFit({ ...floor, items: shownItems } as typeof floor, fitItems(shownItems, sizes)).map(
+        (w) => w.itemId,
+      ),
+    );
+  }, [floor, shownItems, sizes]);
 
   const toWorld = useCallback(
     (px: number, py: number): Pt => [(px - view.x) / view.scale, (py - view.y) / view.scale],
@@ -196,10 +230,46 @@ export function PlanCanvas() {
     [floor],
   );
 
+  /** Topmost item under the point (rugs last, so furniture on a rug wins). */
+  const itemAt = useCallback(
+    (p: Pt) => {
+      const candidates = [...shownItems].reverse().filter((i) => {
+        const s = sizes(i.variantId);
+        return (
+          s &&
+          pointInPolygon(
+            p,
+            itemFootprint({ pos: i.pos, rotY: i.rotY, widthMm: s.widthMm, depthMm: s.depthMm }),
+          )
+        );
+      });
+      return (
+        candidates.find((i) => (sizes(i.variantId)?.heightMm ?? 0) > 30) ?? candidates[0] ?? null
+      );
+    },
+    [shownItems, sizes],
+  );
+
+  /** Snap targets for measuring: item footprint corners, wall corners and wall face corners. */
+  const measureTargets = useMemo(() => {
+    const pts: Pt[] = [...verts];
+    for (const i of shownItems) {
+      const s = sizes(i.variantId);
+      if (s)
+        pts.push(
+          ...itemFootprint({ pos: i.pos, rotY: i.rotY, widthMm: s.widthMm, depthMm: s.depthMm }),
+        );
+    }
+    for (const w of floor?.walls ?? []) pts.push(...wallOutline(w));
+    return pts;
+  }, [verts, shownItems, sizes, floor]);
+
   const hitTest = useCallback(
     (p: Pt): typeof selection => {
       if (!floor) return null;
       const tol = 8 / view.scale;
+      const item = itemAt(p);
+      if (item) return { kind: "item", id: item.id };
       for (const o of floor.openings) {
         const wall = floor.walls.find((w) => w.id === o.wallId);
         if (!wall) continue;
@@ -213,7 +283,7 @@ export function PlanCanvas() {
       const room = [...floor.rooms].reverse().find((r) => pointInPolygon(p, r.polygon));
       return room ? { kind: "room", id: room.id } : null;
     },
-    [floor, nearestWall, view.scale],
+    [floor, nearestWall, view.scale, itemAt],
   );
 
   const openingPreview = useMemo(() => {
@@ -272,7 +342,7 @@ export function PlanCanvas() {
     const evt = e.evt;
     if (
       evt.button === 1 ||
-      (tool === "select" && evt.button === 0 && !hitTest(raw) && !nearVertex(raw))
+      (tool === "select" && evt.button === 0 && !hitTest(raw) && (readOnly || !nearVertex(raw)))
     ) {
       panRef.current = { sx: evt.clientX, sy: evt.clientY, ox: view.x, oy: view.y };
       if (tool === "select") planner.select(null);
@@ -281,12 +351,32 @@ export function PlanCanvas() {
     if (evt.button !== 0) return;
     switch (tool) {
       case "select": {
-        const v = nearVertex(raw);
+        const hit = hitTest(raw);
+        if (hit?.kind === "item") {
+          planner.select(hit);
+          const item = floor?.items.find((i) => i.id === hit.id);
+          if (item && !item.locked && !readOnly) {
+            setDragItem({
+              id: item.id,
+              offset: [item.pos[0] - raw[0], item.pos[2] - raw[1]],
+              pos: [...item.pos] as [number, number, number],
+              rotY: item.rotY,
+              wallId: item.wallId ?? null,
+            });
+          }
+          return;
+        }
+        const v = readOnly ? null : nearVertex(raw);
         if (v) {
           setDragVertex({ from: v, to: v });
           return;
         }
-        planner.select(hitTest(raw));
+        planner.select(hit);
+        return;
+      }
+      case "measure": {
+        const p = snapToPoints(raw, measureTargets, 12 / view.scale) ?? roundPoint(raw);
+        setMeasure((m) => (m.length >= 2 ? [p] : [...m, p]));
         return;
       }
       case "wall":
@@ -331,6 +421,20 @@ export function PlanCanvas() {
       setDragVertex({ ...dragVertex, to: snap(raw, null, true) });
       return;
     }
+    if (dragItem) {
+      const item = floor?.items.find((i) => i.id === dragItem.id);
+      const size = item ? sizes(item.variantId) : undefined;
+      if (item && size && floor) {
+        const centre: Pt = [raw[0] + dragItem.offset[0], raw[1] + dragItem.offset[1]];
+        const placed = placeItem(size, centre, floor, sizes, {
+          currentRotY: item.rotY,
+          ignoreId: item.id,
+          snap: !e.evt.altKey,
+        });
+        setDragItem({ ...dragItem, pos: placed.pos, rotY: placed.rotY, wallId: placed.wallId });
+      }
+      return;
+    }
     if (tool === "wall") setPointer(snap(raw, chain[chain.length - 1] ?? null, e.evt.shiftKey));
     else if (tool === "room") setPointer(snap(raw, null, true));
     else setPointer(raw);
@@ -338,6 +442,16 @@ export function PlanCanvas() {
 
   const onPointerUp = () => {
     panRef.current = null;
+    if (dragItem) {
+      planner.dispatch({
+        type: "moveItem",
+        id: dragItem.id,
+        pos: dragItem.pos,
+        rotY: dragItem.rotY,
+        wallId: dragItem.wallId,
+      });
+      setDragItem(null);
+    }
     if (dragVertex) {
       planner.dispatch({ type: "moveVertex", from: dragVertex.from, to: dragVertex.to });
       setDragVertex(null);
@@ -468,6 +582,16 @@ export function PlanCanvas() {
       data-oy={view.y}
       tabIndex={0}
       role="application"
+      onDragOver={(e) => {
+        if (!readOnly && e.dataTransfer.types.includes(VARIANT_MIME)) e.preventDefault();
+      }}
+      onDrop={(e) => {
+        const variantId = e.dataTransfer.getData(VARIANT_MIME);
+        const rect = containerRef.current?.getBoundingClientRect();
+        if (!variantId || !rect || readOnly) return;
+        e.preventDefault();
+        void addVariantAt(variantId, toWorld(e.clientX - rect.left, e.clientY - rect.top));
+      }}
       aria-label={t("canvasLabel")}
       style={{
         cursor: tool === "select" ? (panRef.current ? "grabbing" : "default") : "crosshair",
@@ -590,6 +714,68 @@ export function PlanCanvas() {
               </Group>
             );
           })}
+          {[...shownItems]
+            .sort((a, b) =>
+              (sizes(a.variantId)?.heightMm ?? 0) <= 30
+                ? -1
+                : (sizes(b.variantId)?.heightMm ?? 0) <= 30
+                  ? 1
+                  : a.pos[1] - b.pos[1],
+            )
+            .map((item) => {
+              const s = sizes(item.variantId);
+              if (!s) return null;
+              const fp = itemFootprint({
+                pos: item.pos,
+                rotY: item.rotY,
+                widthMm: s.widthMm,
+                depthMm: s.depthMm,
+              });
+              const selected = selection?.kind === "item" && selection.id === item.id;
+              const warn = warned.has(item.id);
+              const title = variants[item.variantId]?.titleEn ?? "";
+              const isRug = s.heightMm <= 30;
+              return (
+                <Group key={item.id}>
+                  <Line
+                    points={fp.flat()}
+                    closed
+                    fill={
+                      isRug
+                        ? "rgba(185,170,150,0.35)"
+                        : s.placement === "wall"
+                          ? "#e8ddcf"
+                          : "#ffffff"
+                    }
+                    opacity={s.placement === "ceiling" ? 0.5 : 1}
+                    stroke={warn ? "#c2410c" : selected ? COLORS.accent : "#8a8178"}
+                    strokeWidth={warn || selected ? 2.5 : 1.2}
+                    strokeScaleEnabled={false}
+                    dash={s.placement === "ceiling" ? [6, 4] : undefined}
+                  />
+                  {/* Front edge marker (the side the item faces). */}
+                  <Line
+                    points={[fp[2]![0], fp[2]![1], fp[3]![0], fp[3]![1]]}
+                    stroke={warn ? "#c2410c" : "#5c554e"}
+                    strokeWidth={2.5}
+                    strokeScaleEnabled={false}
+                  />
+                  {Math.min(s.widthMm, s.depthMm) * view.scale > 40 ? (
+                    <Text
+                      x={item.pos[0] - px(60)}
+                      y={item.pos[2] - px(6)}
+                      width={px(120)}
+                      align="center"
+                      text={title}
+                      fontSize={px(10)}
+                      fill="#5c554e"
+                      ellipsis
+                      wrap="none"
+                    />
+                  ) : null}
+                </Group>
+              );
+            })}
           {displayWalls.map((w) => {
             const len = wallLength(w);
             if (len * view.scale < 40) return null;
@@ -650,6 +836,74 @@ export function PlanCanvas() {
               />
             </>
           ) : null}
+          {dragItem
+            ? (() => {
+                const item = floor.items.find((i) => i.id === dragItem.id);
+                const s = item ? sizes(item.variantId) : undefined;
+                if (!s) return null;
+                return distancesToWalls(
+                  {
+                    pos: dragItem.pos,
+                    rotY: dragItem.rotY,
+                    widthMm: s.widthMm,
+                    depthMm: s.depthMm,
+                  },
+                  floor.walls,
+                  6000,
+                ).map((d, i) => (
+                  <Group key={`dist-${i}`}>
+                    <Line
+                      points={[d.from[0], d.from[1], d.to[0], d.to[1]]}
+                      stroke={COLORS.accent}
+                      strokeWidth={1}
+                      strokeScaleEnabled={false}
+                      dash={[4 / view.scale, 3 / view.scale]}
+                    />
+                    <Text
+                      x={(d.from[0] + d.to[0]) / 2 + px(4)}
+                      y={(d.from[1] + d.to[1]) / 2 - px(6)}
+                      text={formatLength(d.distanceMm, unit === "in" ? "ft-in" : "cm")}
+                      fontSize={px(11)}
+                      fill={COLORS.accent}
+                      fontStyle="bold"
+                    />
+                  </Group>
+                ));
+              })()
+            : null}
+          {measure.length > 0 ? (
+            <>
+              {measure.map((p, i) => (
+                <Circle key={`m-${i}`} x={p[0]} y={p[1]} radius={px(4)} fill="#b45309" />
+              ))}
+              {measure.length === 2 ? (
+                <>
+                  <Line
+                    points={measure.flat()}
+                    stroke="#b45309"
+                    strokeWidth={2}
+                    strokeScaleEnabled={false}
+                  />
+                  <Text
+                    x={(measure[0]![0] + measure[1]![0]) / 2 + px(6)}
+                    y={(measure[0]![1] + measure[1]![1]) / 2 - px(18)}
+                    text={formatLength(
+                      Math.round(
+                        Math.hypot(
+                          measure[1]![0] - measure[0]![0],
+                          measure[1]![1] - measure[0]![1],
+                        ),
+                      ),
+                      unit === "in" ? "in" : "cm",
+                    )}
+                    fontSize={px(13)}
+                    fill="#b45309"
+                    fontStyle="bold"
+                  />
+                </>
+              ) : null}
+            </>
+          ) : null}
           {chain.map((p, i) => (
             <Circle key={i} x={p[0]} y={p[1]} radius={px(4)} fill={COLORS.accent} />
           ))}
@@ -701,6 +955,23 @@ export function PlanCanvas() {
           ) : null}
         </Layer>
       </Stage>
+
+      {tool === "measure" ? (
+        <p
+          className="absolute start-3 bottom-14 rounded-md border border-border bg-background px-2 py-1 text-sm shadow"
+          data-testid="measure-2d"
+          aria-live="polite"
+        >
+          {measure.length === 2
+            ? formatLength(
+                Math.round(
+                  Math.hypot(measure[1]![0] - measure[0]![0], measure[1]![1] - measure[0]![1]),
+                ),
+                unit === "in" ? "in" : "cm",
+              )
+            : t("measureHint")}
+        </p>
+      ) : null}
 
       {/* Zoom controls */}
       <div className="absolute bottom-3 end-3 flex gap-1 rounded-md border border-border bg-background p-1 shadow">

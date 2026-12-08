@@ -32,6 +32,8 @@ export const wall = z
     b: planPoint,
     thickness: positiveMm,
     height: positiveMm.optional().describe("Overrides the floor ceiling height for this wall"),
+    // Additive, optional (Sprint 7): older scenes stay valid, so schemaVersion stays 1.
+    material: z.string().max(64).optional().describe("Wall finish preset, e.g. 'warm-white'"),
   })
   .refine((w) => w.a[0] !== w.b[0] || w.a[1] !== w.b[1], {
     message: "Wall start and end points must differ",

@@ -9,6 +9,7 @@ import {
 import { Public } from "../auth/decorators.js";
 import { ErrorResponse } from "../common/error-response.js";
 import {
+  PlannerVariantDto,
   PublicProductDto,
   SearchProductsQueryDto,
   SearchResultDto,
@@ -44,6 +45,21 @@ export class StorefrontController {
   @ApiOkResponse({ type: SuggestionDto, isArray: true })
   suggest(@Query("q") q = ""): Promise<SuggestionDto[]> {
     return this.storefront.suggest(q.slice(0, 100));
+  }
+
+  @Get("variants")
+  @Header("Cache-Control", CACHE)
+  @ApiQuery({ name: "ids", required: true, description: "Comma-separated variant ids (max 200)" })
+  @ApiOperation({
+    summary: "Variant details for the planner (size, placement, model, price)",
+    operationId: "plannerVariants",
+  })
+  @ApiOkResponse({ type: PlannerVariantDto, isArray: true })
+  variants(@Query("ids") ids = ""): Promise<PlannerVariantDto[]> {
+    const list = [...new Set(ids.split(",").map((s) => s.trim()))]
+      .filter((s) => /^[0-9a-f-]{36}$/i.test(s))
+      .slice(0, 200);
+    return this.storefront.variants(list);
   }
 
   @Get("sitemap")

@@ -111,8 +111,9 @@ export function doorSwingArc(
     hingeAtStart ? opening.offset : opening.offset + opening.width,
   );
   const along = Math.atan2(dz, dx) + (hingeAtStart ? 0 : Math.PI);
-  // Plan "left" of a→b is the normal (dz, -dx)… rotate by -90° for "in", +90° for "out".
-  const side = swing.startsWith("in") ? -1 : 1;
+  // "in" opens towards the normal (−dz, dx): the room side for walls drawn clockwise on screen
+  // (how the editor's rectangle tool and the sample builder draw rooms). "out" opens the other way.
+  const side = swing.startsWith("in") ? 1 : -1;
   const open = along + side * (Math.PI / 2) * (hingeAtStart ? 1 : -1);
   return {
     hinge,
