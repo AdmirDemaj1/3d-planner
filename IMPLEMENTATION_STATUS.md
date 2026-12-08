@@ -4,6 +4,8 @@ _Last updated: 2026-12-08 · Plan: [`claude.md`](claude.md)_
 
 > **Scope (2026-12-08):** single house vendor; the admin manages the catalog. Staging/production
 > and vendor login are deferred ([ADR 0008](docs/adr/0008-single-vendor-catalog-and-asset-pipeline.md)).
+> **Online payments are deferred**: orders are paid on delivery behind a pluggable payment
+> interface ([ADR 0010](docs/adr/0010-cart-orders-payments-deferred.md)).
 
 | Sprint                                             | Status                                                                                                        |
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
@@ -13,6 +15,84 @@ _Last updated: 2026-12-08 · Plan: [`claude.md`](claude.md)_
 | Sprint 3 — Vendor portal                           | Mostly parked (single vendor). Its admin parts (category management, moderation) can be folded into Sprint 4. |
 | Sprint 4 — Storefront and search                   | Next                                                                                                          |
 | Sprints 5–14                                       | Not started                                                                                                   |
+
+---
+
+## Sprint 5 — what was built
+
+### BE (`apps/api`)
+
+- **Migration `0004_cart_orders`:** `carts`, `cart_items`, `orders`, `order_items` (snapshots,
+  with `vendorId` kept), `order_events` (timeline), and the order-number sequence. Database CHECKs:
+  - quantity 1–99
+  - each cart has exactly one owner
+  - line total = price × quantity
+  - total = subtotal + delivery fee
+
+  Delivery-fee settings: AED 99, free from AED 2,000.
+
+- **Cart** (`/v1/cart`), for guests (httpOnly cookie) and users (bearer):
+  - add, add many (for "design to cart"), set quantity, remove, clear
+  - **guest cart merged on sign-in**
+  - live prices and stock with per-line issues (`price_changed`, `insufficient_stock`,
+    `out_of_stock`, `unpublished`) and `canCheckout`
+  - Origin check on cookie mutations
+- **Checkout** (`POST /v1/checkout`, signed-in):
+  - **`Idempotency-Key`** required; retries return the same order
+  - **`expectedTotalMinor` guard** (409 `PRICE_CHANGED`)
+  - **atomic stock reservation** per line (409 `OUT_OF_STOCK`; never sells the last unit twice)
+  - UAE address by emirate
+  - payment through the `PaymentProvider` interface; only **pay on delivery** today
+  - confirmation email; the search index is updated for stock
+- **Orders:**
+  - shoppers list their orders, view them (others' orders → 404) and cancel while `placed`
+    (restores stock)
+  - admin list, filter and detail (with the customer); status
+    `placed → confirmed → shipped (tracking) → delivered` (paid on delivery) or `cancelled`
+    (reason required, stock restored); record a refund
+  - every change is timelined, audited and emailed (English or Arabic)
+
+### FE (`apps/web`)
+
+- **Header cart button** with an item count. It reloads when the signed-in user changes, which
+  merges a guest cart.
+- **Product page:** quantity picker and **Add to cart**, with "only N available" feedback.
+- **Cart page:** lines with image, size and price; quantity steppers; remove; issue messages;
+  subtotal; delivery fee with a "add AED X more for free delivery" hint; total; checkout blocked
+  while lines need attention.
+- **Checkout page** (sign-in required, with a return path):
+  - UAE address form (emirates in English and Arabic)
+  - pay on delivery, with an "online payment coming soon" note
+  - order summary
+  - **one idempotency key per attempt**; recovers from PRICE_CHANGED / OUT_OF_STOCK by reloading
+    the cart
+- **Orders:** list and detail with a status badge, payment status, items with dimensions, delivery
+  address, tracking number and **timeline**, plus cancel.
+- **Admin orders:** list with status tabs, and detail with confirm, ship (tracking), deliver,
+  cancel (reason) and refund.
+- Orders links in the account page and the account menu; `robots.txt` excludes cart, checkout and
+  orders.
+
+### Sprint 5 acceptance (adapted to the single-vendor, pay-on-delivery scope)
+
+| Plan criterion                                                                      | Status                                                                                                                                              |
+| ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| One checkout creates 1 payment and N vendor orders; each vendor sees only its order | ⏸ Parked: single vendor (ADR 0008). Order items keep `vendorId` for a later split.                                                                  |
+| Platform fee and vendor payouts reconcile to the cent                               | ⏸ Parked: no online payments (ADR 0010). Integer minor units throughout, and DB CHECKs enforce line total = price × qty and total = subtotal + fee. |
+| Payment test-mode e2e, webhook replay tests                                         | ⏸ Deferred with online payments. Checkout idempotency (replayed key → same order) is tested.                                                        |
+| Stock race-condition tests                                                          | ✅ Integration test: two concurrent checkouts for the last unit → one 201, one 409, stock 0.                                                        |
+| Cart for guests and signed-in users, merge on login                                 | ✅ Integration tests and full-stack e2e                                                                                                             |
+| Order status workflow, refunds, email notifications                                 | ✅ Integration tests and full-stack e2e (Mailpit)                                                                                                   |
+
+### Verification (2026-12-08)
+
+| Check                                                          | Result                                          |
+| -------------------------------------------------------------- | ----------------------------------------------- |
+| `pnpm turbo run lint typecheck test build`                     | ✅ 29/29 tasks                                  |
+| `apps/api` (unit + integration on real Postgres + Meilisearch) | ✅ 87 passed (17 new cart/checkout/order tests) |
+| `apps/web` unit / shell Playwright                             | ✅ 13 / 20 passed                               |
+| Full-stack Playwright (Sprints 1, 2, 4 and 5), **repeated 3×** | ✅ 45/45                                        |
+| OpenAPI client regenerates without drift                       | ✅                                              |
 
 ---
 
@@ -453,12 +533,14 @@ Found by repeating the full-stack suite:
 - Local machine note: an early compose run used the project name `3d-design`. Its unused Docker
   volumes (`3d-design_*`) can be removed with `docker volume rm` if wanted.
 
-## Next: Sprint 5 — cart, checkout and orders (single merchant)
+## Next: Sprint 6 — home planner, 2D floor plan editor and sample plans
 
-- cart for guests and signed-in users, merged at sign-in; stock reservation
-- delivery address and delivery fee
-- checkout with Stripe (a single merchant, so no Connect split payouts while the single-vendor
-  scope holds)
-- idempotent webhooks
-- order status workflow, refunds and email notifications
-- order history, and admin order management
+- Konva 2D editor:
+  - draw walls (snap to 0/45/90° and to endpoints), set lengths by typing, wall thickness
+  - automatic room detection and room areas
+  - doors (with swing) and windows, ceiling height
+  - live dimension lines, a cm/inch grid, pan/zoom, undo/redo, autosave
+- Homes, floors and designs with versioned scene JSON (validated by `packages/scene-schema`)
+- 15+ sample plans
+- `packages/geometry`: room detection from the wall graph, opening placement
+- Acceptance check: a 4.20 × 3.60 m room shows 15.12 m²

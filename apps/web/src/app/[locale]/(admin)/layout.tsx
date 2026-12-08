@@ -8,6 +8,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
     <PortalShell
       title={t("title")}
       nav={[
+        { href: "/admin/orders", label: t("navOrders") },
         { href: "/admin/products", label: t("navProducts") },
         { href: "/admin/categories", label: t("navCategories") },
         { href: "/admin/vendors", label: t("navVendors") },

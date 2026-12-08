@@ -5,6 +5,7 @@ import { type DisplayUnit, formatLength } from "@homecraft/geometry";
 import { useLocale, useTranslations } from "next-intl";
 import dynamic from "next/dynamic";
 import { useState } from "react";
+import { AddToCart } from "@/components/cart/add-to-cart";
 import { API_URL, type Schemas } from "@/lib/api";
 import { formatPrice } from "@/lib/format";
 
@@ -124,15 +125,18 @@ export function ProductDetail({ product }: { product: Product }) {
           </fieldset>
         ) : null}
 
-        <div className="flex flex-wrap gap-2">
-          <Button size="lg" disabled title={t("cartComingSoon")}>
-            {t("addToCart")}
-          </Button>
-          <Button size="lg" variant="outline" disabled title={t("designComingSoon")}>
+        <AddToCart key={variant.id} variantId={variant.id} stock={variant.stock} />
+        <div className="grid gap-1">
+          <Button
+            variant="outline"
+            disabled
+            title={t("designComingSoon")}
+            className="justify-self-start"
+          >
             {t("addToDesign")}
           </Button>
+          <p className="text-xs text-muted-foreground">{t("designComingSoon")}</p>
         </div>
-        <p className="text-xs text-muted-foreground">{t("comingSoonNote")}</p>
 
         <section aria-labelledby="dims-heading" className="grid gap-2">
           <div className="flex items-center justify-between">

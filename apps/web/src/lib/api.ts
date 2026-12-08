@@ -21,6 +21,8 @@ export interface ApiFailure {
   status: number;
   code: string | undefined;
   fields: FieldError[];
+  /** The API's raw `details` (e.g. `{ available: 2 }` for OUT_OF_STOCK). */
+  details: unknown;
 }
 
 /** Normalises openapi-fetch's `{ error, response }` (or a network error) into an ApiFailure. */
@@ -30,7 +32,11 @@ export function toFailure(error: unknown, response?: Response): ApiFailure {
   return {
     status: response?.status ?? 0,
     code: body.error?.code,
-    fields: Array.isArray(details) ? (details as FieldError[]) : [],
+    fields:
+      Array.isArray(details) && details.every((d) => typeof d?.field === "string")
+        ? (details as FieldError[])
+        : [],
+    details,
   };
 }
 

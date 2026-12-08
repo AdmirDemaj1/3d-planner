@@ -17,12 +17,18 @@ export type AuditAction =
   | "vendor.suspended"
   | "vendor.invitation_created"
   | "vendor.invitation_revoked"
-  | "vendor.invitation_accepted";
+  | "vendor.invitation_accepted"
+  | "order.placed"
+  | "order.confirmed"
+  | "order.shipped"
+  | "order.delivered"
+  | "order.cancelled"
+  | "order.refunded";
 
 export interface AuditEntry {
   actorId: string | null;
   action: AuditAction;
-  entityType: "user" | "vendor" | "vendor_invitation";
+  entityType: "user" | "vendor" | "vendor_invitation" | "order";
   entityId?: string | null;
   /** Never put personal data (emails, names, phone numbers, IPs) here — ids and codes only. */
   metadata?: Prisma.InputJsonObject;

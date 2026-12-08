@@ -127,7 +127,7 @@ async function authCall(
     }
     return { ok: false, failure: toFailure(error, response) };
   } catch {
-    return { ok: false, failure: { status: 0, code: undefined, fields: [] } };
+    return { ok: false, failure: { status: 0, code: undefined, fields: [], details: undefined } };
   }
 }
 

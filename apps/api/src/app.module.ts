@@ -4,12 +4,15 @@ import { SentryModule } from "@sentry/nestjs/setup";
 import { AiModule } from "./ai/ai.module.js";
 import { AuditModule } from "./audit/audit.module.js";
 import { AuthModule } from "./auth/auth.module.js";
+import { CartModule } from "./cart/cart.module.js";
 import { CatalogModule } from "./catalog/catalog.module.js";
 import { validateEnv } from "./config/env.js";
 import { HealthModule } from "./health/health.module.js";
 import { NotificationsModule } from "./notifications/notifications.module.js";
+import { OrdersModule } from "./orders/orders.module.js";
 import { PrismaModule } from "./prisma/prisma.module.js";
 import { SearchModule } from "./search/search.module.js";
+import { SettingsModule } from "./settings/platform-settings.service.js";
 import { StorageModule } from "./storage/storage.module.js";
 import { StorefrontModule } from "./storefront/storefront.module.js";
 import { UsersModule } from "./users/users.module.js";
@@ -30,6 +33,7 @@ import { VendorsModule } from "./vendors/vendors.module.js";
     NotificationsModule,
     StorageModule,
     SearchModule,
+    SettingsModule,
     AiModule,
     HealthModule,
     AuthModule,
@@ -37,6 +41,8 @@ import { VendorsModule } from "./vendors/vendors.module.js";
     VendorsModule,
     CatalogModule,
     StorefrontModule,
+    CartModule,
+    OrdersModule,
   ],
 })
 export class AppModule {}

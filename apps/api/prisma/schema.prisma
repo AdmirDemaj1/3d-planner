@@ -305,9 +305,10 @@ model ProductVariant {
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @updatedAt @map("updated_at")
 
-  product     Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
-  activeAsset Asset3D?  @relation("ActiveAsset", fields: [activeAssetId], references: [id], onDelete: SetNull)
-  assets      Asset3D[] @relation("VariantAssets")
+  product     Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  activeAsset Asset3D?   @relation("ActiveAsset", fields: [activeAssetId], references: [id], onDelete: SetNull)
+  assets      Asset3D[]  @relation("VariantAssets")
+  cartItems   CartItem[]
 
   @@index([productId, sortOrder])
   @@map("product_variants")
@@ -362,4 +363,135 @@ model Asset3D {
   @@index([variantId, createdAt])
   @@index([status])
   @@map("assets_3d")
+}
+
+// ---------------------------------------------------------------------------
+// Sprint 5 — cart, checkout and orders (payments deferred: ADR 0010)
+// ---------------------------------------------------------------------------
+
+/// A shopper's cart: owned by a user, or by a guest identified by an httpOnly cookie token.
+model Cart {
+  id             String   @id @default(uuid(7))
+  userId         String?  @unique @map("user_id")
+  /// SHA-256 of the guest cookie token (guest carts only).
+  guestTokenHash String?  @unique @map("guest_token_hash")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  items CartItem[]
+
+  @@map("carts")
+}
+
+model CartItem {
+  cartId              String   @map("cart_id")
+  variantId           String   @map("variant_id")
+  quantity            Int
+  /// Price when added, to tell the shopper if it changed since.
+  unitPriceAtAddMinor Int      @map("unit_price_at_add_minor")
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  cart    Cart           @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  variant ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@id([cartId, variantId])
+  @@map("cart_items")
+}
+
+enum OrderStatus {
+  placed
+  confirmed
+  shipped
+  delivered
+  cancelled
+
+  @@map("order_status")
+}
+
+enum PaymentStatus {
+  pending
+  paid
+  refunded
+  failed
+
+  @@map("payment_status")
+}
+
+model Order {
+  id               String        @id @default(uuid(7))
+  /// Human-friendly number, e.g. HC-001042.
+  number           String        @unique
+  userId           String        @map("user_id")
+  status           OrderStatus   @default(placed)
+  paymentMethod    String        @map("payment_method")
+  paymentStatus    PaymentStatus @default(pending) @map("payment_status")
+  currency         String        @db.Char(3)
+  subtotalMinor    Int           @map("subtotal_minor")
+  deliveryFeeMinor Int           @map("delivery_fee_minor")
+  totalMinor       Int           @map("total_minor")
+  /// Delivery address snapshot (name, phone, emirate, city, street, building, apartment, notes).
+  shippingAddress  Json          @map("shipping_address")
+  locale           String        @default("en")
+  trackingNumber   String?       @map("tracking_number")
+  /// Client-supplied key making checkout safe to retry.
+  idempotencyKey   String        @map("idempotency_key")
+  cancelledReason  String?       @map("cancelled_reason")
+  placedAt         DateTime      @default(now()) @map("placed_at")
+  confirmedAt      DateTime?     @map("confirmed_at")
+  shippedAt        DateTime?     @map("shipped_at")
+  deliveredAt      DateTime?     @map("delivered_at")
+  cancelledAt      DateTime?     @map("cancelled_at")
+  updatedAt        DateTime      @updatedAt @map("updated_at")
+
+  items  OrderItem[]
+  events OrderEvent[]
+
+  @@unique([userId, idempotencyKey])
+  @@index([userId, placedAt])
+  @@index([status, placedAt])
+  @@map("orders")
+}
+
+/// Snapshot of what was bought, so later catalog changes never alter past orders.
+model OrderItem {
+  id             String @id @default(uuid(7))
+  orderId        String @map("order_id")
+  /// Kept for multi-vendor order splitting later (one VendorOrder per vendor).
+  vendorId       String @map("vendor_id")
+  productId      String @map("product_id")
+  variantId      String @map("variant_id")
+  productSlug    String @map("product_slug")
+  titleEn        String @map("title_en")
+  titleAr        String @map("title_ar")
+  variantNameEn  String @map("variant_name_en")
+  variantNameAr  String @map("variant_name_ar")
+  sku            String
+  unitPriceMinor Int    @map("unit_price_minor")
+  quantity       Int
+  lineTotalMinor Int    @map("line_total_minor")
+  widthMm        Int    @map("width_mm")
+  depthMm        Int    @map("depth_mm")
+  heightMm       Int    @map("height_mm")
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@index([variantId])
+  @@map("order_items")
+}
+
+/// Timeline of status changes shown to the shopper and admin.
+model OrderEvent {
+  id        BigInt      @id @default(autoincrement())
+  orderId   String      @map("order_id")
+  status    OrderStatus
+  note      String?
+  actorId   String?     @map("actor_id")
+  createdAt DateTime    @default(now()) @map("created_at")
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId, createdAt])
+  @@map("order_events")
 }

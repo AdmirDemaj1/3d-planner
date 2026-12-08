@@ -16,7 +16,8 @@
     "signIn": "Sign in",
     "signOut": "Sign out",
     "vendorPortal": "Vendor portal",
-    "adminConsole": "Admin console"
+    "adminConsole": "Admin console",
+    "orders": "Your orders"
   },
   "home": {
     "heading": "Design your home at true scale",
@@ -39,7 +40,8 @@
     "title": "Admin console",
     "navVendors": "Vendor applications",
     "navProducts": "Products",
-    "navCategories": "Categories"
+    "navCategories": "Categories",
+    "navOrders": "Orders"
   },
   "footer": {
     "rights": "© {year} HomeCraft. All rights reserved.",
@@ -141,7 +143,8 @@
     "openPortal": "Open the vendor portal",
     "rejectionReason": "Reason",
     "reapply": "Correct and apply again",
-    "suspendedBody": "Your vendor account is suspended. Contact support for details."
+    "suspendedBody": "Your vendor account is suspended. Contact support for details.",
+    "yourOrders": "Your orders"
   },
   "vendorStatus": {
     "pending": "In review",
@@ -389,15 +392,131 @@
     "viewerLabel": "3D view of {title} with its dimensions",
     "noModelYet": "3D model coming soon: shown as a box at its exact size.",
     "chooseVariant": "Choose an option",
-    "addToCart": "Add to cart",
     "addToDesign": "Add to my design",
-    "cartComingSoon": "Checkout opens in a coming release",
     "designComingSoon": "The planner opens in a coming release",
-    "comingSoonNote": "Cart and the room planner are coming soon.",
     "dimensions": "Dimensions",
     "units": "Units",
     "description": "Description",
     "breadcrumb": "Breadcrumb",
     "home": "Home"
+  },
+  "cart": {
+    "title": "Your cart",
+    "loading": "Loading your cart…",
+    "empty": "Your cart is empty.",
+    "continueShopping": "Continue shopping",
+    "quantity": "Quantity",
+    "addToCart": "Add to cart",
+    "adding": "Adding…",
+    "soldOut": "Sold out",
+    "added": "Added to your cart.",
+    "viewCart": "View cart",
+    "onlyAvailable": "Only {count} available.",
+    "decrease": "Decrease quantity",
+    "increase": "Increase quantity",
+    "remove": "Remove",
+    "subtotal": "Subtotal",
+    "delivery": "Delivery",
+    "free": "Free",
+    "freeDeliveryHint": "Add {amount} more for free delivery.",
+    "total": "Total",
+    "checkout": "Checkout",
+    "fixIssues": "Some items need attention before checkout.",
+    "issues": {
+      "price_changed": "Price changed (was {old}).",
+      "out_of_stock": "Out of stock. Remove it to continue.",
+      "insufficient_stock": "Only {count} left. Lower the quantity to continue.",
+      "unpublished": "No longer available. Remove it to continue."
+    }
+  },
+  "checkout": {
+    "title": "Checkout",
+    "loading": "Loading…",
+    "emptyCart": "Your cart is empty.",
+    "continueShopping": "Continue shopping",
+    "deliveryAddress": "Delivery address (UAE)",
+    "fullName": "Full name",
+    "phone": "Mobile number",
+    "phoneHint": "The courier will call this number.",
+    "emirate": "Emirate",
+    "area": "Area",
+    "street": "Street",
+    "building": "Building / villa",
+    "apartment": "Apartment",
+    "notes": "Delivery notes",
+    "optional": "Optional",
+    "payment": "Payment",
+    "methods": {
+      "pay_on_delivery": "Pay on delivery (cash or card to the courier)"
+    },
+    "onlineComingSoon": "Online card payment is coming soon.",
+    "summary": "Order summary",
+    "placeOrder": "Place order",
+    "placing": "Placing your order…",
+    "backToCart": "Back to cart",
+    "invalidField": "Please check this field.",
+    "fixFields": "Please check the highlighted fields.",
+    "priceChanged": "Prices changed since you opened checkout. The new total is {total}. Review it and place the order again.",
+    "outOfStock": "An item just sold out or is short on stock. Review your cart.",
+    "emirates": {
+      "abu-dhabi": "Abu Dhabi",
+      "dubai": "Dubai",
+      "sharjah": "Sharjah",
+      "ajman": "Ajman",
+      "umm-al-quwain": "Umm Al Quwain",
+      "ras-al-khaimah": "Ras Al Khaimah",
+      "fujairah": "Fujairah"
+    }
+  },
+  "orders": {
+    "title": "Your orders",
+    "adminTitle": "Orders",
+    "loading": "Loading…",
+    "empty": "No orders yet.",
+    "filter": "Filter by status",
+    "all": "All",
+    "number": "Order",
+    "date": "Date",
+    "customer": "Customer",
+    "statusLabel": "Status",
+    "total": "Total",
+    "subtotal": "Subtotal",
+    "delivery": "Delivery",
+    "free": "Free",
+    "items": "Items",
+    "deliverTo": "Deliver to",
+    "tracking": "Tracking number",
+    "timeline": "Timeline",
+    "placedOn": "Placed {date}",
+    "notFound": "Order not found.",
+    "thankYou": "Thank you! Your order is placed. We've emailed you a confirmation.",
+    "allOrders": "All orders",
+    "cancelOrder": "Cancel order",
+    "confirmCancel": "Cancel this order?",
+    "cancel": "Cancel",
+    "optional": "Optional",
+    "trackingLabel": "Tracking number",
+    "cancelLabel": "Reason for cancelling (shown to the customer)",
+    "refundLabel": "Refund note",
+    "status": {
+      "placed": "Placed",
+      "confirmed": "Confirmed",
+      "shipped": "Shipped",
+      "delivered": "Delivered",
+      "cancelled": "Cancelled"
+    },
+    "payment": {
+      "pending": "Payment pending",
+      "paid": "Paid",
+      "refunded": "Refunded",
+      "failed": "Payment failed"
+    },
+    "actions": {
+      "confirmed": "Confirm",
+      "shipped": "Mark shipped",
+      "delivered": "Mark delivered",
+      "cancelled": "Cancel order",
+      "refund": "Record refund"
+    }
   }
 }

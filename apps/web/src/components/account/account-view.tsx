@@ -127,7 +127,12 @@ export function AccountView() {
     <RequireAuth>
       {(user) => (
         <section className="mx-auto grid max-w-3xl gap-6 px-4 py-10">
-          <h1 className="text-3xl font-semibold">{t("title")}</h1>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h1 className="text-3xl font-semibold">{t("title")}</h1>
+            <Button asChild variant="outline">
+              <Link href="/orders">{t("yourOrders")}</Link>
+            </Button>
+          </div>
           <ProfileCard user={user} />
           <VendorCard user={user} />
         </section>

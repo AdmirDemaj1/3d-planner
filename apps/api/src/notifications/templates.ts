@@ -113,4 +113,60 @@ export const templates = {
       ...layout(locale, paragraphs, { href: link, label: ar ? "فتح هوم كرافت" : "Open HomeCraft" }),
     };
   },
+
+  orderPlaced(locale: MailLocale, number: string, total: string, link: string): RenderedMail {
+    if (locale === "ar") {
+      return {
+        subject: `تم استلام طلبك ${number}`,
+        ...layout(
+          "ar",
+          [
+            `شكرًا لك! استلمنا طلبك ${number} بإجمالي ${total}.`,
+            "الدفع عند التسليم. سنراسلك عند شحن الطلب.",
+          ],
+          { href: link, label: "عرض الطلب" },
+        ),
+      };
+    }
+    return {
+      subject: `We received your order ${number}`,
+      ...layout(
+        "en",
+        [
+          `Thank you! We received order ${number}, total ${total}.`,
+          "You pay on delivery. We'll email you when it ships.",
+        ],
+        { href: link, label: "View your order" },
+      ),
+    };
+  },
+
+  orderStatus(
+    locale: MailLocale,
+    number: string,
+    status: "confirmed" | "shipped" | "delivered" | "cancelled",
+    link: string,
+    extra?: string | null,
+  ): RenderedMail {
+    const ar = locale === "ar";
+    const text = {
+      confirmed: ar
+        ? `تم تأكيد طلبك ${number} ويجري تجهيزه.`
+        : `Your order ${number} is confirmed and being prepared.`,
+      shipped: ar ? `تم شحن طلبك ${number}.` : `Your order ${number} has shipped.`,
+      delivered: ar
+        ? `تم تسليم طلبك ${number}. نتمنى أن ينال إعجابك!`
+        : `Your order ${number} was delivered. Enjoy!`,
+      cancelled: ar ? `تم إلغاء طلبك ${number}.` : `Your order ${number} was cancelled.`,
+    }[status];
+    const paragraphs = [text];
+    if (extra)
+      paragraphs.push(
+        status === "shipped" ? `${ar ? "رقم التتبع" : "Tracking number"}: ${extra}` : extra,
+      );
+    return {
+      subject: ar ? `تحديث على طلبك ${number}` : `Update on your order ${number}`,
+      ...layout(locale, paragraphs, { href: link, label: ar ? "عرض الطلب" : "View your order" }),
+    };
+  },
 };

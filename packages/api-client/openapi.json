@@ -2929,6 +2929,825 @@
           "storefront"
         ]
       }
+    },
+    "/v1/cart": {
+      "get": {
+        "operationId": "getCart",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "hc_cart": []
+          }
+        ],
+        "summary": "The current cart with live prices, stock and totals",
+        "tags": [
+          "cart"
+        ]
+      },
+      "delete": {
+        "operationId": "clearCart",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "hc_cart": []
+          }
+        ],
+        "summary": "Empty the cart",
+        "tags": [
+          "cart"
+        ]
+      }
+    },
+    "/v1/cart/items": {
+      "post": {
+        "operationId": "addToCart",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddCartItemDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "OUT_OF_STOCK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "hc_cart": []
+          }
+        ],
+        "summary": "Add a variant (adds to the quantity if already in the cart)",
+        "tags": [
+          "cart"
+        ]
+      }
+    },
+    "/v1/cart/items/bulk": {
+      "post": {
+        "operationId": "addManyToCart",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkAddDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkAddResultDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "hc_cart": []
+          }
+        ],
+        "summary": "Add many items at once (e.g. a whole room design)",
+        "tags": [
+          "cart"
+        ]
+      }
+    },
+    "/v1/cart/items/{variantId}": {
+      "patch": {
+        "operationId": "setCartQuantity",
+        "parameters": [
+          {
+            "name": "variantId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetQuantityDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "OUT_OF_STOCK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "hc_cart": []
+          }
+        ],
+        "summary": "Change a line's quantity (0 removes it)",
+        "tags": [
+          "cart"
+        ]
+      },
+      "delete": {
+        "operationId": "removeFromCart",
+        "parameters": [
+          {
+            "name": "variantId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "hc_cart": []
+          }
+        ],
+        "summary": "Remove a line",
+        "tags": [
+          "cart"
+        ]
+      }
+    },
+    "/v1/checkout/options": {
+      "get": {
+        "operationId": "getCheckoutOptions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutOptionsDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Payment methods, delivery areas and delivery fee rule",
+        "tags": [
+          "checkout"
+        ]
+      }
+    },
+    "/v1/checkout": {
+      "post": {
+        "operationId": "checkout",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "required": true,
+            "in": "header",
+            "description": "A unique value per checkout attempt (e.g. a UUID). Retrying with the same key returns the same order.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckoutDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "OUT_OF_STOCK or PRICE_CHANGED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Place an order from the cart",
+        "tags": [
+          "checkout"
+        ]
+      }
+    },
+    "/v1/orders": {
+      "get": {
+        "operationId": "listMyOrders",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "placed",
+                "confirmed",
+                "shipped",
+                "delivered",
+                "cancelled"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderListDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Your orders, newest first",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
+    "/v1/orders/{number}": {
+      "get": {
+        "operationId": "getMyOrder",
+        "parameters": [
+          {
+            "name": "number",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "One of your orders",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
+    "/v1/orders/{number}/cancel": {
+      "post": {
+        "operationId": "cancelMyOrder",
+        "parameters": [
+          {
+            "name": "number",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelOrderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Cancel your order while it is still 'placed'",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
+    "/v1/admin/orders": {
+      "get": {
+        "operationId": "adminListOrders",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "placed",
+                "confirmed",
+                "shipped",
+                "delivered",
+                "cancelled"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderListDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "All orders, newest first",
+        "tags": [
+          "admin orders"
+        ]
+      }
+    },
+    "/v1/admin/orders/{number}": {
+      "get": {
+        "operationId": "adminGetOrder",
+        "parameters": [
+          {
+            "name": "number",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Order with customer details",
+        "tags": [
+          "admin orders"
+        ]
+      }
+    },
+    "/v1/admin/orders/{number}/status": {
+      "post": {
+        "operationId": "adminUpdateOrderStatus",
+        "parameters": [
+          {
+            "name": "number",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateOrderStatusDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Confirm, ship (with tracking), deliver or cancel (restores stock)",
+        "tags": [
+          "admin orders"
+        ]
+      }
+    },
+    "/v1/admin/orders/{number}/refund": {
+      "post": {
+        "operationId": "adminRefundOrder",
+        "parameters": [
+          {
+            "name": "number",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelOrderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Record a refund made outside the platform",
+        "tags": [
+          "admin orders"
+        ]
+      }
     }
   },
   "info": {
@@ -3049,6 +3868,9 @@
               "FORBIDDEN",
               "NOT_FOUND",
               "CONFLICT",
+              "OUT_OF_STOCK",
+              "PRICE_CHANGED",
+              "CART_EMPTY",
               "PAYLOAD_TOO_LARGE",
               "UNSUPPORTED_MEDIA_TYPE",
               "RATE_LIMITED",
@@ -4933,6 +5755,687 @@
           "variants",
           "media",
           "updatedAt"
+        ]
+      },
+      "CartLineDto": {
+        "type": "object",
+        "properties": {
+          "variantId": {
+            "type": "string"
+          },
+          "productId": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "titleEn": {
+            "type": "string"
+          },
+          "titleAr": {
+            "type": "string"
+          },
+          "variantNameEn": {
+            "type": "string"
+          },
+          "variantNameAr": {
+            "type": "string"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "imageUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "unitPriceMinor": {
+            "type": "number",
+            "description": "Current price (minor units)"
+          },
+          "unitPriceAtAddMinor": {
+            "type": "number",
+            "description": "Price when the item was added"
+          },
+          "lineTotalMinor": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "stock": {
+            "type": "number",
+            "description": "Units available now"
+          },
+          "widthMm": {
+            "type": "number"
+          },
+          "depthMm": {
+            "type": "number"
+          },
+          "heightMm": {
+            "type": "number"
+          },
+          "issue": {
+            "type": "string",
+            "enum": [
+              "unpublished",
+              "out_of_stock",
+              "insufficient_stock",
+              "price_changed"
+            ],
+            "nullable": true,
+            "description": "Why this line needs attention"
+          }
+        },
+        "required": [
+          "variantId",
+          "productId",
+          "slug",
+          "titleEn",
+          "titleAr",
+          "variantNameEn",
+          "variantNameAr",
+          "sku",
+          "imageUrl",
+          "quantity",
+          "unitPriceMinor",
+          "unitPriceAtAddMinor",
+          "lineTotalMinor",
+          "currency",
+          "stock",
+          "widthMm",
+          "depthMm",
+          "heightMm",
+          "issue"
+        ]
+      },
+      "CartDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CartLineDto"
+            }
+          },
+          "itemCount": {
+            "type": "number",
+            "description": "Total units in the cart"
+          },
+          "subtotalMinor": {
+            "type": "number",
+            "description": "Sum of lines that can be bought now"
+          },
+          "deliveryFeeMinor": {
+            "type": "number"
+          },
+          "totalMinor": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "freeDeliveryThresholdMinor": {
+            "type": "number",
+            "description": "Delivery is free from this subtotal"
+          },
+          "canCheckout": {
+            "type": "boolean",
+            "description": "False while any line is unavailable or short on stock"
+          }
+        },
+        "required": [
+          "items",
+          "itemCount",
+          "subtotalMinor",
+          "deliveryFeeMinor",
+          "totalMinor",
+          "currency",
+          "freeDeliveryThresholdMinor",
+          "canCheckout"
+        ]
+      },
+      "AddCartItemDto": {
+        "type": "object",
+        "properties": {
+          "variantId": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 99,
+            "default": 1
+          }
+        },
+        "required": [
+          "variantId",
+          "quantity"
+        ]
+      },
+      "BulkAddDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "E.g. every item of a room design",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AddCartItemDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "SkippedItemDto": {
+        "type": "object",
+        "properties": {
+          "variantId": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "not_found",
+              "unpublished",
+              "out_of_stock",
+              "insufficient_stock"
+            ]
+          }
+        },
+        "required": [
+          "variantId",
+          "reason"
+        ]
+      },
+      "BulkAddResultDto": {
+        "type": "object",
+        "properties": {
+          "cart": {
+            "$ref": "#/components/schemas/CartDto"
+          },
+          "skipped": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SkippedItemDto"
+            }
+          }
+        },
+        "required": [
+          "cart",
+          "skipped"
+        ]
+      },
+      "SetQuantityDto": {
+        "type": "object",
+        "properties": {
+          "quantity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 99,
+            "description": "0 removes the line"
+          }
+        },
+        "required": [
+          "quantity"
+        ]
+      },
+      "PaymentMethodDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "pay_on_delivery"
+          },
+          "online": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "online"
+        ]
+      },
+      "CheckoutOptionsDto": {
+        "type": "object",
+        "properties": {
+          "paymentMethods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentMethodDto"
+            }
+          },
+          "emirates": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "abu-dhabi",
+                "dubai",
+                "sharjah",
+                "ajman",
+                "umm-al-quwain",
+                "ras-al-khaimah",
+                "fujairah"
+              ]
+            }
+          },
+          "deliveryFeeMinor": {
+            "type": "number"
+          },
+          "freeDeliveryThresholdMinor": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "paymentMethods",
+          "emirates",
+          "deliveryFeeMinor",
+          "freeDeliveryThresholdMinor"
+        ]
+      },
+      "ShippingAddressDto": {
+        "type": "object",
+        "properties": {
+          "fullName": {
+            "type": "string",
+            "example": "Sara Ahmed"
+          },
+          "phone": {
+            "type": "string",
+            "example": "+971501234567"
+          },
+          "emirate": {
+            "type": "string",
+            "enum": [
+              "abu-dhabi",
+              "dubai",
+              "sharjah",
+              "ajman",
+              "umm-al-quwain",
+              "ras-al-khaimah",
+              "fujairah"
+            ]
+          },
+          "area": {
+            "type": "string",
+            "example": "Dubai Marina"
+          },
+          "street": {
+            "type": "string",
+            "example": "Al Marsa Street"
+          },
+          "building": {
+            "type": "string",
+            "example": "Marina Heights, Tower B"
+          },
+          "apartment": {
+            "type": "string",
+            "example": "1204"
+          },
+          "notes": {
+            "type": "string",
+            "description": "Delivery instructions"
+          }
+        },
+        "required": [
+          "fullName",
+          "phone",
+          "emirate",
+          "area",
+          "street",
+          "building"
+        ]
+      },
+      "CheckoutDto": {
+        "type": "object",
+        "properties": {
+          "shippingAddress": {
+            "$ref": "#/components/schemas/ShippingAddressDto"
+          },
+          "paymentMethod": {
+            "type": "string",
+            "example": "pay_on_delivery"
+          },
+          "expectedTotalMinor": {
+            "type": "number",
+            "description": "The total the shopper saw. Checkout fails with PRICE_CHANGED if it differs.",
+            "example": 309900
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "en",
+              "ar"
+            ]
+          }
+        },
+        "required": [
+          "shippingAddress",
+          "paymentMethod",
+          "expectedTotalMinor"
+        ]
+      },
+      "OrderItemDto": {
+        "type": "object",
+        "properties": {
+          "productSlug": {
+            "type": "string"
+          },
+          "titleEn": {
+            "type": "string"
+          },
+          "titleAr": {
+            "type": "string"
+          },
+          "variantNameEn": {
+            "type": "string"
+          },
+          "variantNameAr": {
+            "type": "string"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "unitPriceMinor": {
+            "type": "number"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "lineTotalMinor": {
+            "type": "number"
+          },
+          "widthMm": {
+            "type": "number"
+          },
+          "depthMm": {
+            "type": "number"
+          },
+          "heightMm": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "productSlug",
+          "titleEn",
+          "titleAr",
+          "variantNameEn",
+          "variantNameAr",
+          "sku",
+          "unitPriceMinor",
+          "quantity",
+          "lineTotalMinor",
+          "widthMm",
+          "depthMm",
+          "heightMm"
+        ]
+      },
+      "OrderEventDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "placed",
+              "confirmed",
+              "shipped",
+              "delivered",
+              "cancelled"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "status",
+          "note",
+          "at"
+        ]
+      },
+      "OrderCustomerDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "name"
+        ]
+      },
+      "OrderDto": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "string",
+            "example": "HC-001042"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "placed",
+              "confirmed",
+              "shipped",
+              "delivered",
+              "cancelled"
+            ]
+          },
+          "paymentMethod": {
+            "type": "string"
+          },
+          "paymentStatus": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "paid",
+              "refunded",
+              "failed"
+            ]
+          },
+          "currency": {
+            "type": "string"
+          },
+          "subtotalMinor": {
+            "type": "number"
+          },
+          "deliveryFeeMinor": {
+            "type": "number"
+          },
+          "totalMinor": {
+            "type": "number"
+          },
+          "shippingAddress": {
+            "$ref": "#/components/schemas/ShippingAddressDto"
+          },
+          "trackingNumber": {
+            "type": "string",
+            "nullable": true
+          },
+          "cancelledReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "placedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderItemDto"
+            }
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderEventDto"
+            }
+          },
+          "cancellable": {
+            "type": "boolean",
+            "description": "Whether the shopper can still cancel"
+          },
+          "customer": {
+            "description": "Admin views only",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OrderCustomerDto"
+              }
+            ]
+          },
+          "paymentRedirectUrl": {
+            "type": "string",
+            "description": "Online payments: where to pay (none yet)"
+          }
+        },
+        "required": [
+          "number",
+          "status",
+          "paymentMethod",
+          "paymentStatus",
+          "currency",
+          "subtotalMinor",
+          "deliveryFeeMinor",
+          "totalMinor",
+          "shippingAddress",
+          "trackingNumber",
+          "cancelledReason",
+          "placedAt",
+          "items",
+          "events",
+          "cancellable"
+        ]
+      },
+      "OrderSummaryDto": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "placed",
+              "confirmed",
+              "shipped",
+              "delivered",
+              "cancelled"
+            ]
+          },
+          "paymentStatus": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "paid",
+              "refunded",
+              "failed"
+            ]
+          },
+          "totalMinor": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "itemCount": {
+            "type": "number"
+          },
+          "placedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "customerEmail": {
+            "type": "string",
+            "description": "Admin views only"
+          }
+        },
+        "required": [
+          "number",
+          "status",
+          "paymentStatus",
+          "totalMinor",
+          "currency",
+          "itemCount",
+          "placedAt"
+        ]
+      },
+      "OrderListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderSummaryDto"
+            }
+          },
+          "total": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          },
+          "pageSize": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize"
+        ]
+      },
+      "CancelOrderDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "UpdateOrderStatusDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "confirmed",
+              "shipped",
+              "delivered",
+              "cancelled"
+            ]
+          },
+          "trackingNumber": {
+            "type": "string",
+            "description": "Courier tracking number (when shipping)"
+          },
+          "note": {
+            "type": "string",
+            "description": "Shown in the order timeline; required to cancel"
+          }
+        },
+        "required": [
+          "status"
         ]
       }
     }

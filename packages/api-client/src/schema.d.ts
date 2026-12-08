@@ -741,6 +741,229 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/cart": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The current cart with live prices, stock and totals */
+        get: operations["getCart"];
+        put?: never;
+        post?: never;
+        /** Empty the cart */
+        delete: operations["clearCart"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/cart/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a variant (adds to the quantity if already in the cart) */
+        post: operations["addToCart"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/cart/items/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add many items at once (e.g. a whole room design) */
+        post: operations["addManyToCart"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/cart/items/{variantId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a line */
+        delete: operations["removeFromCart"];
+        options?: never;
+        head?: never;
+        /** Change a line's quantity (0 removes it) */
+        patch: operations["setCartQuantity"];
+        trace?: never;
+    };
+    "/v1/checkout/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Payment methods, delivery areas and delivery fee rule */
+        get: operations["getCheckoutOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Place an order from the cart */
+        post: operations["checkout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your orders, newest first */
+        get: operations["listMyOrders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orders/{number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One of your orders */
+        get: operations["getMyOrder"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orders/{number}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel your order while it is still 'placed' */
+        post: operations["cancelMyOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** All orders, newest first */
+        get: operations["adminListOrders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/orders/{number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Order with customer details */
+        get: operations["adminGetOrder"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/orders/{number}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm, ship (with tracking), deliver or cancel (restores stock) */
+        post: operations["adminUpdateOrderStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/orders/{number}/refund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record a refund made outside the platform */
+        post: operations["adminRefundOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -778,7 +1001,7 @@ export interface components {
              * @example NOT_FOUND
              * @enum {string}
              */
-            code: "BAD_REQUEST" | "VALIDATION_FAILED" | "UNAUTHORIZED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL";
+            code: "BAD_REQUEST" | "VALIDATION_FAILED" | "UNAUTHORIZED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "OUT_OF_STOCK" | "PRICE_CHANGED" | "CART_EMPTY" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL";
             /** @example Cannot GET /v1/nope */
             message: string;
             /** @description Per-field details, e.g. validation failures */
@@ -1345,6 +1568,194 @@ export interface components {
             media: components["schemas"]["MediaDto"][];
             /** Format: date-time */
             updatedAt: string;
+        };
+        CartLineDto: {
+            variantId: string;
+            productId: string;
+            slug: string;
+            titleEn: string;
+            titleAr: string;
+            variantNameEn: string;
+            variantNameAr: string;
+            sku: string;
+            imageUrl: string | null;
+            quantity: number;
+            /** @description Current price (minor units) */
+            unitPriceMinor: number;
+            /** @description Price when the item was added */
+            unitPriceAtAddMinor: number;
+            lineTotalMinor: number;
+            currency: string;
+            /** @description Units available now */
+            stock: number;
+            widthMm: number;
+            depthMm: number;
+            heightMm: number;
+            /**
+             * @description Why this line needs attention
+             * @enum {string|null}
+             */
+            issue: "unpublished" | "out_of_stock" | "insufficient_stock" | "price_changed" | null;
+        };
+        CartDto: {
+            items: components["schemas"]["CartLineDto"][];
+            /** @description Total units in the cart */
+            itemCount: number;
+            /** @description Sum of lines that can be bought now */
+            subtotalMinor: number;
+            deliveryFeeMinor: number;
+            totalMinor: number;
+            currency: string;
+            /** @description Delivery is free from this subtotal */
+            freeDeliveryThresholdMinor: number;
+            /** @description False while any line is unavailable or short on stock */
+            canCheckout: boolean;
+        };
+        AddCartItemDto: {
+            variantId: string;
+            /** @default 1 */
+            quantity: number;
+        };
+        BulkAddDto: {
+            /** @description E.g. every item of a room design */
+            items: components["schemas"]["AddCartItemDto"][];
+        };
+        SkippedItemDto: {
+            variantId: string;
+            /** @enum {string} */
+            reason: "not_found" | "unpublished" | "out_of_stock" | "insufficient_stock";
+        };
+        BulkAddResultDto: {
+            cart: components["schemas"]["CartDto"];
+            skipped: components["schemas"]["SkippedItemDto"][];
+        };
+        SetQuantityDto: {
+            /** @description 0 removes the line */
+            quantity: number;
+        };
+        PaymentMethodDto: {
+            /** @example pay_on_delivery */
+            id: string;
+            online: boolean;
+        };
+        CheckoutOptionsDto: {
+            paymentMethods: components["schemas"]["PaymentMethodDto"][];
+            emirates: ("abu-dhabi" | "dubai" | "sharjah" | "ajman" | "umm-al-quwain" | "ras-al-khaimah" | "fujairah")[];
+            deliveryFeeMinor: number;
+            freeDeliveryThresholdMinor: number;
+        };
+        ShippingAddressDto: {
+            /** @example Sara Ahmed */
+            fullName: string;
+            /** @example +971501234567 */
+            phone: string;
+            /** @enum {string} */
+            emirate: "abu-dhabi" | "dubai" | "sharjah" | "ajman" | "umm-al-quwain" | "ras-al-khaimah" | "fujairah";
+            /** @example Dubai Marina */
+            area: string;
+            /** @example Al Marsa Street */
+            street: string;
+            /** @example Marina Heights, Tower B */
+            building: string;
+            /** @example 1204 */
+            apartment?: string;
+            /** @description Delivery instructions */
+            notes?: string;
+        };
+        CheckoutDto: {
+            shippingAddress: components["schemas"]["ShippingAddressDto"];
+            /** @example pay_on_delivery */
+            paymentMethod: string;
+            /**
+             * @description The total the shopper saw. Checkout fails with PRICE_CHANGED if it differs.
+             * @example 309900
+             */
+            expectedTotalMinor: number;
+            /** @enum {string} */
+            locale?: "en" | "ar";
+        };
+        OrderItemDto: {
+            productSlug: string;
+            titleEn: string;
+            titleAr: string;
+            variantNameEn: string;
+            variantNameAr: string;
+            sku: string;
+            unitPriceMinor: number;
+            quantity: number;
+            lineTotalMinor: number;
+            widthMm: number;
+            depthMm: number;
+            heightMm: number;
+        };
+        OrderEventDto: {
+            /** @enum {string} */
+            status: "placed" | "confirmed" | "shipped" | "delivered" | "cancelled";
+            note: string | null;
+            /** Format: date-time */
+            at: string;
+        };
+        OrderCustomerDto: {
+            id: string;
+            email: string;
+            name: string | null;
+        };
+        OrderDto: {
+            /** @example HC-001042 */
+            number: string;
+            /** @enum {string} */
+            status: "placed" | "confirmed" | "shipped" | "delivered" | "cancelled";
+            paymentMethod: string;
+            /** @enum {string} */
+            paymentStatus: "pending" | "paid" | "refunded" | "failed";
+            currency: string;
+            subtotalMinor: number;
+            deliveryFeeMinor: number;
+            totalMinor: number;
+            shippingAddress: components["schemas"]["ShippingAddressDto"];
+            trackingNumber: string | null;
+            cancelledReason: string | null;
+            /** Format: date-time */
+            placedAt: string;
+            items: components["schemas"]["OrderItemDto"][];
+            events: components["schemas"]["OrderEventDto"][];
+            /** @description Whether the shopper can still cancel */
+            cancellable: boolean;
+            /** @description Admin views only */
+            customer?: components["schemas"]["OrderCustomerDto"];
+            /** @description Online payments: where to pay (none yet) */
+            paymentRedirectUrl?: string;
+        };
+        OrderSummaryDto: {
+            number: string;
+            /** @enum {string} */
+            status: "placed" | "confirmed" | "shipped" | "delivered" | "cancelled";
+            /** @enum {string} */
+            paymentStatus: "pending" | "paid" | "refunded" | "failed";
+            totalMinor: number;
+            currency: string;
+            itemCount: number;
+            /** Format: date-time */
+            placedAt: string;
+            /** @description Admin views only */
+            customerEmail?: string;
+        };
+        OrderListDto: {
+            items: components["schemas"]["OrderSummaryDto"][];
+            total: number;
+            page: number;
+            pageSize: number;
+        };
+        CancelOrderDto: {
+            reason?: string;
+        };
+        UpdateOrderStatusDto: {
+            /** @enum {string} */
+            status: "confirmed" | "shipped" | "delivered" | "cancelled";
+            /** @description Courier tracking number (when shipping) */
+            trackingNumber?: string;
+            /** @description Shown in the order timeline; required to cancel */
+            note?: string;
         };
     };
     responses: never;
@@ -3208,6 +3619,515 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getCart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CartDto"];
+                };
+            };
+        };
+    };
+    clearCart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CartDto"];
+                };
+            };
+        };
+    };
+    addToCart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddCartItemDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CartDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description OUT_OF_STOCK */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    addManyToCart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkAddDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkAddResultDto"];
+                };
+            };
+        };
+    };
+    removeFromCart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                variantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CartDto"];
+                };
+            };
+        };
+    };
+    setCartQuantity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                variantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetQuantityDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CartDto"];
+                };
+            };
+            /** @description OUT_OF_STOCK */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getCheckoutOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckoutOptionsDto"];
+                };
+            };
+        };
+    };
+    checkout: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A unique value per checkout attempt (e.g. a UUID). Retrying with the same key returns the same order. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckoutDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description OUT_OF_STOCK or PRICE_CHANGED */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listMyOrders: {
+        parameters: {
+            query?: {
+                status?: "placed" | "confirmed" | "shipped" | "delivered" | "cancelled";
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderListDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getMyOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    cancelMyOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelOrderDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    adminListOrders: {
+        parameters: {
+            query?: {
+                status?: "placed" | "confirmed" | "shipped" | "delivered" | "cancelled";
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderListDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    adminGetOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    adminUpdateOrderStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateOrderStatusDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    adminRefundOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelOrderDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

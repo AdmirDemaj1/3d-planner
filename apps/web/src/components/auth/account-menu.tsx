@@ -72,6 +72,9 @@ export function AccountMenu() {
         <Link href="/account" className={item} onClick={() => setOpen(false)}>
           {t("account")}
         </Link>
+        <Link href="/orders" className={item} onClick={() => setOpen(false)}>
+          {t("orders")}
+        </Link>
         {hasAnyRole(user, ["vendor_staff"]) ? (
           <Link href="/vendor" className={item} onClick={() => setOpen(false)}>
             {t("vendorPortal")}

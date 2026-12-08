@@ -16,7 +16,8 @@
     "signIn": "تسجيل الدخول",
     "signOut": "تسجيل الخروج",
     "vendorPortal": "بوابة البائعين",
-    "adminConsole": "لوحة الإدارة"
+    "adminConsole": "لوحة الإدارة",
+    "orders": "طلباتك"
   },
   "home": {
     "heading": "صمّم منزلك بمقاييسه الحقيقية",
@@ -39,7 +40,8 @@
     "title": "لوحة الإدارة",
     "navVendors": "طلبات البائعين",
     "navProducts": "المنتجات",
-    "navCategories": "الفئات"
+    "navCategories": "الفئات",
+    "navOrders": "الطلبات"
   },
   "footer": {
     "rights": "© {year} هوم كرافت. جميع الحقوق محفوظة.",
@@ -141,7 +143,8 @@
     "openPortal": "فتح بوابة البائعين",
     "rejectionReason": "السبب",
     "reapply": "صحّح البيانات وأعد التقديم",
-    "suspendedBody": "تم تعليق حساب البائع. تواصل مع الدعم لمعرفة التفاصيل."
+    "suspendedBody": "تم تعليق حساب البائع. تواصل مع الدعم لمعرفة التفاصيل.",
+    "yourOrders": "طلباتك"
   },
   "vendorStatus": {
     "pending": "قيد المراجعة",
@@ -389,15 +392,131 @@
     "viewerLabel": "عرض ثلاثي الأبعاد لـ {title} مع أبعاده",
     "noModelYet": "النموذج ثلاثي الأبعاد قريبًا: يظهر كصندوق بمقاسه الدقيق.",
     "chooseVariant": "اختر خيارًا",
-    "addToCart": "أضف إلى السلة",
     "addToDesign": "أضف إلى تصميمي",
-    "cartComingSoon": "يُفتتح الدفع في إصدار قادم",
     "designComingSoon": "يُفتتح المخطط في إصدار قادم",
-    "comingSoonNote": "السلة ومخطط الغرف قادمان قريبًا.",
     "dimensions": "الأبعاد",
     "units": "الوحدات",
     "description": "الوصف",
     "breadcrumb": "مسار التنقل",
     "home": "الرئيسية"
+  },
+  "cart": {
+    "title": "سلة التسوق",
+    "loading": "جارٍ تحميل السلة…",
+    "empty": "سلتك فارغة.",
+    "continueShopping": "متابعة التسوق",
+    "quantity": "الكمية",
+    "addToCart": "أضف إلى السلة",
+    "adding": "جارٍ الإضافة…",
+    "soldOut": "نفدت الكمية",
+    "added": "تمت الإضافة إلى سلتك.",
+    "viewCart": "عرض السلة",
+    "onlyAvailable": "المتوفر {count} فقط.",
+    "decrease": "تقليل الكمية",
+    "increase": "زيادة الكمية",
+    "remove": "إزالة",
+    "subtotal": "المجموع الفرعي",
+    "delivery": "التوصيل",
+    "free": "مجاني",
+    "freeDeliveryHint": "أضف {amount} للحصول على توصيل مجاني.",
+    "total": "الإجمالي",
+    "checkout": "إتمام الشراء",
+    "fixIssues": "بعض المنتجات تحتاج إلى مراجعة قبل إتمام الشراء.",
+    "issues": {
+      "price_changed": "تغيّر السعر (كان {old}).",
+      "out_of_stock": "نفدت الكمية. أزله للمتابعة.",
+      "insufficient_stock": "المتبقي {count} فقط. قلّل الكمية للمتابعة.",
+      "unpublished": "لم يعد متاحًا. أزله للمتابعة."
+    }
+  },
+  "checkout": {
+    "title": "إتمام الشراء",
+    "loading": "جارٍ التحميل…",
+    "emptyCart": "سلتك فارغة.",
+    "continueShopping": "متابعة التسوق",
+    "deliveryAddress": "عنوان التوصيل (الإمارات)",
+    "fullName": "الاسم الكامل",
+    "phone": "رقم الجوال",
+    "phoneHint": "سيتصل المندوب بهذا الرقم.",
+    "emirate": "الإمارة",
+    "area": "المنطقة",
+    "street": "الشارع",
+    "building": "المبنى / الفيلا",
+    "apartment": "الشقة",
+    "notes": "ملاحظات التوصيل",
+    "optional": "اختياري",
+    "payment": "الدفع",
+    "methods": {
+      "pay_on_delivery": "الدفع عند التسليم (نقدًا أو بالبطاقة للمندوب)"
+    },
+    "onlineComingSoon": "الدفع بالبطاقة عبر الإنترنت قريبًا.",
+    "summary": "ملخص الطلب",
+    "placeOrder": "تأكيد الطلب",
+    "placing": "جارٍ تأكيد طلبك…",
+    "backToCart": "العودة إلى السلة",
+    "invalidField": "يرجى مراجعة هذا الحقل.",
+    "fixFields": "يرجى مراجعة الحقول المحددة.",
+    "priceChanged": "تغيّرت الأسعار منذ فتح صفحة الدفع. الإجمالي الجديد {total}. راجعه وأكّد الطلب مرة أخرى.",
+    "outOfStock": "نفدت كمية أحد المنتجات أو لم تعد كافية. راجع سلتك.",
+    "emirates": {
+      "abu-dhabi": "أبوظبي",
+      "dubai": "دبي",
+      "sharjah": "الشارقة",
+      "ajman": "عجمان",
+      "umm-al-quwain": "أم القيوين",
+      "ras-al-khaimah": "رأس الخيمة",
+      "fujairah": "الفجيرة"
+    }
+  },
+  "orders": {
+    "title": "طلباتك",
+    "adminTitle": "الطلبات",
+    "loading": "جارٍ التحميل…",
+    "empty": "لا توجد طلبات بعد.",
+    "filter": "تصفية حسب الحالة",
+    "all": "الكل",
+    "number": "الطلب",
+    "date": "التاريخ",
+    "customer": "العميل",
+    "statusLabel": "الحالة",
+    "total": "الإجمالي",
+    "subtotal": "المجموع الفرعي",
+    "delivery": "التوصيل",
+    "free": "مجاني",
+    "items": "المنتجات",
+    "deliverTo": "التوصيل إلى",
+    "tracking": "رقم التتبع",
+    "timeline": "سجل الطلب",
+    "placedOn": "تم الطلب في {date}",
+    "notFound": "الطلب غير موجود.",
+    "thankYou": "شكرًا لك! تم تأكيد طلبك وأرسلنا إليك رسالة تأكيد.",
+    "allOrders": "جميع الطلبات",
+    "cancelOrder": "إلغاء الطلب",
+    "confirmCancel": "إلغاء هذا الطلب؟",
+    "cancel": "إلغاء",
+    "optional": "اختياري",
+    "trackingLabel": "رقم التتبع",
+    "cancelLabel": "سبب الإلغاء (يظهر للعميل)",
+    "refundLabel": "ملاحظة الاسترداد",
+    "status": {
+      "placed": "تم الطلب",
+      "confirmed": "مؤكد",
+      "shipped": "تم الشحن",
+      "delivered": "تم التسليم",
+      "cancelled": "ملغى"
+    },
+    "payment": {
+      "pending": "بانتظار الدفع",
+      "paid": "مدفوع",
+      "refunded": "مسترد",
+      "failed": "فشل الدفع"
+    },
+    "actions": {
+      "confirmed": "تأكيد",
+      "shipped": "تعيين كمشحون",
+      "delivered": "تعيين كمسلَّم",
+      "cancelled": "إلغاء الطلب",
+      "refund": "تسجيل استرداد"
+    }
   }
 }
