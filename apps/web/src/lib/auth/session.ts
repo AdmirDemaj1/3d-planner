@@ -35,7 +35,11 @@ export const useSession = create<SessionState>(() => ({
   expiresAt: 0,
 }));
 
+/** Bumped on every successful sign-in/refresh, so a stale refresh failure cannot end a newer session. */
+let generation = 0;
+
 export function applyAuthResponse(res: AuthResponse): void {
+  generation++;
   useSession.setState({
     status: "authenticated",
     user: res.user,
@@ -60,6 +64,12 @@ let inFlight: Promise<boolean> | null = null;
  */
 export function refreshSession(): Promise<boolean> {
   inFlight ??= (async () => {
+    const startedAt = generation;
+    // Sign out only if nothing signed the user in while this refresh was running.
+    const fail = () => {
+      if (generation === startedAt) clearSession();
+      return generation !== startedAt;
+    };
     try {
       for (let attempt = 0; attempt < 2; attempt++) {
         const { data, response } = await publicApi.POST("/v1/auth/refresh");
@@ -70,12 +80,10 @@ export function refreshSession(): Promise<boolean> {
         if (response.status !== 401 || attempt === 1) break;
         await new Promise((r) => setTimeout(r, 400));
       }
-      clearSession();
-      return false;
+      return fail();
     } catch {
-      // Network error: keep the user signed out but do not loop.
-      clearSession();
-      return false;
+      // Network error: treat as signed out, but do not loop.
+      return fail();
     } finally {
       inFlight = null;
     }

@@ -21,3 +21,30 @@ export function detectDocumentType(buffer: Buffer): DocumentType | null {
 }
 
 export const MAX_DOCUMENT_BYTES = 10 * 1024 * 1024;
+
+export type ImageType = { mime: "image/png" | "image/jpeg" | "image/webp"; ext: string };
+
+/** Product photos: PNG, JPEG or WebP, detected from magic bytes. */
+export function detectImageType(buffer: Buffer): ImageType | null {
+  const doc = detectDocumentType(buffer);
+  if (doc && doc.mime !== "application/pdf") return doc as ImageType;
+  if (
+    buffer.length >= 12 &&
+    buffer.subarray(0, 4).toString("latin1") === "RIFF" &&
+    buffer.subarray(8, 12).toString("latin1") === "WEBP"
+  ) {
+    return { mime: "image/webp", ext: "webp" };
+  }
+  return null;
+}
+
+/** Binary glTF starts with the ASCII magic "glTF" followed by version 2. */
+export function isGlb(buffer: Buffer): boolean {
+  return (
+    buffer.length >= 12 &&
+    buffer.subarray(0, 4).toString("latin1") === "glTF" &&
+    buffer.readUInt32LE(4) === 2
+  );
+}
+
+export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;

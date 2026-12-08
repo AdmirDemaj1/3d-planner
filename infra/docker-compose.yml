@@ -105,6 +105,20 @@ services:
     env_file: [../.env]
     ports: ["8000:8000"]
 
+  # Validates, scale-checks and optimises uploaded 3D models (BullMQ queue "asset-processing").
+  asset-worker:
+    build:
+      context: ..
+      dockerfile: apps/asset-worker/Dockerfile
+    env_file: [../.env]
+    environment:
+      REDIS_URL: redis://redis:6379
+      S3_ENDPOINT: http://storage:9000
+    depends_on:
+      redis: { condition: service_healthy }
+      storage-init: { condition: service_completed_successfully }
+    restart: unless-stopped
+
   api-migrate:
     build:
       context: ..

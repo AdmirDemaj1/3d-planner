@@ -12,6 +12,12 @@ import { configureApp } from "../../src/bootstrap.js";
 import { MailService } from "../../src/notifications/mail.service.js";
 import type { RenderedMail } from "../../src/notifications/templates.js";
 import { PrismaService } from "../../src/prisma/prisma.service.js";
+import {
+  type AssetOutcome,
+  type AssetResultHandler,
+  AssetJobs,
+} from "../../src/queue/asset-jobs.js";
+import type { AssetJobData } from "@homecraft/jobs";
 import { StorageService } from "../../src/storage/storage.service.js";
 
 export const WEB_ORIGIN = "http://localhost:3000";
@@ -33,6 +39,24 @@ export class FakeMail {
     const match = /[?&]token=([^\s&]+)/.exec(text);
     if (!match) throw new Error(`No token in last email to ${to}`);
     return decodeURIComponent(match[1]!);
+  }
+}
+
+/** In-memory queue: records enqueued jobs; tests deliver worker results with `complete()`. */
+export class FakeAssetJobs extends AssetJobs {
+  readonly enqueued: AssetJobData[] = [];
+  private handler: AssetResultHandler | null = null;
+  async enqueue(data: AssetJobData): Promise<void> {
+    this.enqueued.push(data);
+  }
+  onResult(handler: AssetResultHandler): void {
+    this.handler = handler;
+  }
+  async lookup(): Promise<AssetOutcome | null> {
+    return null;
+  }
+  async complete(assetId: string, outcome: AssetOutcome): Promise<void> {
+    await this.handler!(assetId, outcome);
   }
 }
 
@@ -90,18 +114,22 @@ export interface TestContext {
   mail: FakeMail;
   storage: FakeStorage;
   oauthKeys: FakeOAuthKeys;
+  jobs: FakeAssetJobs;
 }
 
 export async function createTestApp(): Promise<TestContext> {
   const mail = new FakeMail();
   const storage = new FakeStorage();
   const oauthKeys = await FakeOAuthKeys.create();
+  const jobs = new FakeAssetJobs();
 
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(MailService)
     .useValue(mail)
     .overrideProvider(StorageService)
     .useValue(storage)
+    .overrideProvider(AssetJobs)
+    .useValue(jobs)
     .compile();
 
   // Point the real OAuthService at the local key set.
@@ -118,6 +146,7 @@ export async function createTestApp(): Promise<TestContext> {
     mail,
     storage,
     oauthKeys,
+    jobs,
   };
 }
 

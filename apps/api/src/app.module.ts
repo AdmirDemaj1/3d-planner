@@ -4,6 +4,7 @@ import { SentryModule } from "@sentry/nestjs/setup";
 import { AiModule } from "./ai/ai.module.js";
 import { AuditModule } from "./audit/audit.module.js";
 import { AuthModule } from "./auth/auth.module.js";
+import { CatalogModule } from "./catalog/catalog.module.js";
 import { validateEnv } from "./config/env.js";
 import { HealthModule } from "./health/health.module.js";
 import { NotificationsModule } from "./notifications/notifications.module.js";
@@ -31,6 +32,7 @@ import { VendorsModule } from "./vendors/vendors.module.js";
     AuthModule,
     UsersModule,
     VendorsModule,
+    CatalogModule,
   ],
 })
 export class AppModule {}

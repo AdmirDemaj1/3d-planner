@@ -3,6 +3,11 @@
 Rule 8: when a requirement is unclear, record it here and carry on with the most reasonable
 reading. Each question shows the assumption currently in use.
 
+> **Scope decision (2026-12-08):** build for a **single house vendor** for now. Staging and
+> production deployment, and vendor onboarding and login, are deferred, so Q2, Q3, Q4, Q5, Q6,
+> Q10, Q11 and Q12 are **parked**, not blocking. See
+> [ADR 0008](adr/0008-single-vendor-catalog-and-asset-pipeline.md).
+
 | #   | Question                                                                                                                 | Current assumption                                                                                                                                         | Blocks                                                      |
 | --- | ------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
 | Q1  | Is the UAE the launch market (English + Arabic RTL, AED)?                                                                | Yes. en + ar are wired, `/en` and `/ar` URLs, and en is the default.                                                                                       | Sprint 4 pricing, Sprint 5 tax/fees                         |

@@ -144,6 +144,7 @@ model Vendor {
 
   members     VendorMember[]
   invitations VendorInvitation[]
+  products    Product[]
 
   @@index([status, createdAt])
   @@map("vendors")
@@ -195,4 +196,170 @@ model AuditLog {
   @@index([actorId])
   @@index([createdAt])
   @@map("audit_logs")
+}
+
+// ---------------------------------------------------------------------------
+// Sprint 2 — catalog and 3D assets (single house vendor for now, see ADR 0008)
+// ---------------------------------------------------------------------------
+
+/// Where a product sits in the planner (plan section 4, rule 6).
+enum PlacementRule {
+  floor
+  wall
+  ceiling
+  on_surface
+  outdoor
+
+  @@map("placement_rule")
+}
+
+enum ProductStatus {
+  draft
+  in_review
+  published
+  archived
+
+  @@map("product_status")
+}
+
+enum Asset3DStatus {
+  processing
+  ready
+  rejected
+  failed
+
+  @@map("asset3d_status")
+}
+
+/// Categories are data, not code: admins can add more.
+model Category {
+  id        String        @id @default(uuid(7))
+  slug      String        @unique
+  nameEn    String        @map("name_en")
+  nameAr    String        @map("name_ar")
+  parentId  String?       @map("parent_id")
+  sortOrder Int           @default(0) @map("sort_order")
+  placement PlacementRule @default(floor)
+  createdAt DateTime      @default(now()) @map("created_at")
+  updatedAt DateTime      @updatedAt @map("updated_at")
+
+  parent   Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children Category[] @relation("CategoryTree")
+  products Product[]
+
+  @@index([parentId, sortOrder])
+  @@map("categories")
+}
+
+model Product {
+  id            String         @id @default(uuid(7))
+  vendorId      String         @map("vendor_id")
+  categoryId    String         @map("category_id")
+  slug          String         @unique
+  titleEn       String         @map("title_en")
+  titleAr       String         @map("title_ar")
+  descriptionEn String         @default("") @map("description_en")
+  descriptionAr String         @default("") @map("description_ar")
+  brand         String?
+  /// Overrides the category placement (e.g. a floor lamp in "Lighting").
+  placement     PlacementRule?
+  styleTags     String[]       @map("style_tags")
+  colours       String[]
+  materials     String[]
+  status        ProductStatus  @default(draft)
+  publishedAt   DateTime?      @map("published_at")
+  createdAt     DateTime       @default(now()) @map("created_at")
+  updatedAt     DateTime       @updatedAt @map("updated_at")
+
+  vendor   Vendor           @relation(fields: [vendorId], references: [id], onDelete: Restrict)
+  category Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  variants ProductVariant[]
+  media    ProductMedia[]
+
+  @@index([categoryId, status])
+  @@index([vendorId, status])
+  @@map("products")
+}
+
+/// Dimensions are mandatory integer millimetres (rule 1): a variant cannot exist without W × D × H.
+model ProductVariant {
+  id            String   @id @default(uuid(7))
+  productId     String   @map("product_id")
+  sku           String   @unique
+  nameEn        String   @default("") @map("name_en")
+  nameAr        String   @default("") @map("name_ar")
+  /// Price in minor units (fils for AED).
+  priceMinor    Int      @map("price_minor")
+  currency      String   @default("AED") @db.Char(3)
+  stock         Int      @default(0)
+  widthMm       Int      @map("width_mm")
+  depthMm       Int      @map("depth_mm")
+  heightMm      Int      @map("height_mm")
+  seatHeightMm  Int?     @map("seat_height_mm")
+  weightG       Int?     @map("weight_g")
+  colour        String?
+  material      String?
+  sortOrder     Int      @default(0) @map("sort_order")
+  /// The 3D model shown in the planner: the latest asset that passed the scale check.
+  activeAssetId String?  @unique @map("active_asset_id")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  product     Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  activeAsset Asset3D?  @relation("ActiveAsset", fields: [activeAssetId], references: [id], onDelete: SetNull)
+  assets      Asset3D[] @relation("VariantAssets")
+
+  @@index([productId, sortOrder])
+  @@map("product_variants")
+}
+
+model ProductMedia {
+  id          String   @id @default(uuid(7))
+  productId   String   @map("product_id")
+  key         String
+  contentType String   @map("content_type")
+  bytes       Int
+  altEn       String   @default("") @map("alt_en")
+  altAr       String   @default("") @map("alt_ar")
+  sortOrder   Int      @default(0) @map("sort_order")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, sortOrder])
+  @@map("product_media")
+}
+
+/// One uploaded 3D model and the result of the asset pipeline (validation, scale check, optimisation).
+model Asset3D {
+  id               String        @id @default(uuid(7))
+  variantId        String        @map("variant_id")
+  status           Asset3DStatus @default(processing)
+  sourceKey        String        @map("source_key")
+  sourceBytes      Int           @map("source_bytes")
+  /// Declared size at upload time; the scale check compares against these.
+  declaredWidthMm  Int           @map("declared_width_mm")
+  declaredDepthMm  Int           @map("declared_depth_mm")
+  declaredHeightMm Int           @map("declared_height_mm")
+  measuredWidthMm  Int?          @map("measured_width_mm")
+  measuredDepthMm  Int?          @map("measured_depth_mm")
+  measuredHeightMm Int?          @map("measured_height_mm")
+  optimizedKey     String?       @map("optimized_key")
+  optimizedBytes   Int?          @map("optimized_bytes")
+  /// Lower levels of detail, most detailed first.
+  lodKeys          String[]      @map("lod_keys")
+  /// Machine-readable pipeline report (checks, warnings, timings).
+  report           Json?
+  /// Human-readable reason when rejected or failed.
+  error            String?
+  createdById      String?       @map("created_by_id")
+  createdAt        DateTime      @default(now()) @map("created_at")
+  processedAt      DateTime?     @map("processed_at")
+
+  variant   ProductVariant  @relation("VariantAssets", fields: [variantId], references: [id], onDelete: Cascade)
+  activeFor ProductVariant? @relation("ActiveAsset")
+
+  @@index([variantId, createdAt])
+  @@index([status])
+  @@map("assets_3d")
 }

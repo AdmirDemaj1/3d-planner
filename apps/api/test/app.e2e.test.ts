@@ -7,8 +7,13 @@ import { AiClientService } from "../src/ai/ai-client.service.js";
 import { AppModule } from "../src/app.module.js";
 import { configureApp } from "../src/bootstrap.js";
 import { PrismaService } from "../src/prisma/prisma.service.js";
+import { AssetJobs } from "../src/queue/asset-jobs.js";
 
-const prisma = { ping: vi.fn(), $disconnect: vi.fn() };
+const prisma = {
+  ping: vi.fn(),
+  $disconnect: vi.fn(),
+  asset3D: { findMany: vi.fn().mockResolvedValue([]) },
+};
 const ai = { ping: vi.fn() };
 
 describe("API (e2e)", () => {
@@ -20,6 +25,8 @@ describe("API (e2e)", () => {
       .useValue(prisma)
       .overrideProvider(AiClientService)
       .useValue(ai)
+      .overrideProvider(AssetJobs)
+      .useValue({ enqueue: vi.fn(), onResult: vi.fn(), lookup: vi.fn() })
       .compile();
     app = moduleRef.createNestApplication({ logger: false });
     configureApp(app);

@@ -44,6 +44,23 @@ export class HttpExceptionFilter implements ExceptionFilter {
     let message = "Internal server error";
     let details: unknown;
 
+    // Database constraint errors that slipped past validation (e.g. a duplicate SKU).
+    const prismaCode = (exception as { name?: string; code?: string } | null)?.code;
+    if (
+      (exception as { name?: string } | null)?.name === "PrismaClientKnownRequestError" &&
+      prismaCode
+    ) {
+      if (prismaCode === "P2002") {
+        status = HttpStatus.CONFLICT;
+        code = ErrorCode.CONFLICT;
+        message = "A record with this value already exists";
+      } else if (prismaCode === "P2025") {
+        status = HttpStatus.NOT_FOUND;
+        code = ErrorCode.NOT_FOUND;
+        message = "Not found";
+      }
+    }
+
     if (exception instanceof HttpException) {
       status = exception.getStatus();
       code = STATUS_TO_CODE[status] ?? (status >= 500 ? ErrorCode.INTERNAL : ErrorCode.BAD_REQUEST);

@@ -57,6 +57,15 @@ pnpm format                   # Prettier
 - The compose `api-migrate` job creates the admin from `ADMIN_EMAIL` / `ADMIN_PASSWORD` in `.env`.
   Sign in with that account to reach `/admin/vendors`.
 
+## 3D models
+
+- Upload a single `.glb` (glTF 2.0) in **metres, +Y up, facing +Z**. It must match the variant's
+  W × D × H within ±2%, or the pipeline rejects it with hints.
+- Sample models for tests: `pnpm --filter @homecraft/asset-worker build && pnpm --filter
+@homecraft/asset-worker fixtures` writes `apps/web/e2e/fixtures/*.glb`.
+- Processed models are served by the API at `/v1/assets/{id}/lod/{0|1|2}.glb` (immutable,
+  cacheable).
+
 ## Auth in new endpoints
 
 - Every route needs a signed-in user by default. Mark public routes with `@Public()`.

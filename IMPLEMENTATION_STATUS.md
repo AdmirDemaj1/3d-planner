@@ -2,12 +2,116 @@
 
 _Last updated: 2026-12-08 · Plan: [`claude.md`](claude.md)_
 
-| Sprint                                            | Status                                                                                                 |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Sprint 0 — Foundations                            | Built and verified locally. Code pushed to GitHub; staging target still open (Q3).                     |
-| **Sprint 1 — Accounts, roles, vendor onboarding** | **Built and verified locally**, including all acceptance criteria. Branch `sprint-1/accounts-vendors`. |
-| Sprint 2 — Catalog model and 3D asset pipeline    | Next                                                                                                   |
-| Sprints 3–14                                      | Not started                                                                                            |
+> **Scope (2026-12-08):** single house vendor; the admin manages the catalog. Staging/production
+> and vendor login are deferred ([ADR 0008](docs/adr/0008-single-vendor-catalog-and-asset-pipeline.md)).
+
+| Sprint                                             | Status                                                                                                        |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Sprint 0 — Foundations                             | Done locally (deployment deferred).                                                                           |
+| Sprint 1 — Accounts, roles, vendor onboarding      | Done. Vendor onboarding is parked under the single-vendor scope.                                              |
+| **Sprint 2 — Catalog model and 3D asset pipeline** | **Done and verified locally**, including all acceptance criteria. Branch `sprint-2/catalog-3d`.               |
+| Sprint 3 — Vendor portal                           | Mostly parked (single vendor). Its admin parts (category management, moderation) can be folded into Sprint 4. |
+| Sprint 4 — Storefront and search                   | Next                                                                                                          |
+| Sprints 5–14                                       | Not started                                                                                                   |
+
+---
+
+## Sprint 2 — what was built
+
+### BE (`apps/api`)
+
+- **Migration `0003_catalog`:**
+  - `categories`, `products`, `product_variants`, `product_media`, `assets_3d`
+  - database CHECK constraints: W/D/H > 0, seat height ≤ height, price ≥ 0, stock ≥ 0,
+    ISO-4217 currency code
+  - **seeds the 21 launch categories** (en/ar names, placement rules) and the **house vendor**
+- **Public:**
+  - `GET /v1/categories` (data, not code)
+  - `GET /v1/assets/{id}/lod/{0|1|2}.glb` and `GET /v1/media/{id}` (immutable, cacheable)
+- **Admin** (`@Roles("admin")`):
+  - products: list with search and status filter, create, get, update, publish (needs at least
+    one variant)
+  - variants: create, update, delete. **W × D × H are mandatory integer mm**, and SKUs are unique
+    (409 on clash).
+  - model upload (`.glb`, ≤ 100 MB) → 202 with asset status; asset status lookup
+  - product images (PNG/JPEG/WebP)
+- **Queue:** BullMQ `asset-processing`, with `jobId = assetId`, 3 attempts with backoff, and a
+  `QueueEvents` listener that records results. Results for jobs that finished while the API was
+  down are reconciled at startup.
+- **Model activation rules:**
+  - Only a `ready` result whose declared size still equals the variant's size becomes the active
+    model.
+  - A rejected upload keeps the previous model active.
+  - Changing W/D/H deactivates the model and **automatically re-checks the latest source** against
+    the new size.
+- Database unique-constraint errors map to 409 in the global error filter.
+
+### Asset worker (`apps/asset-worker`, new)
+
+- The pipeline:
+  - glTF validator
+  - world-space bounding box
+  - **±2% scale check** with hints: unit mistakes (mm / cm / inch / feet), 90° rotation, Z-up,
+    uniform mis-scaling
+  - **normalisation** to the exact declared size, origin at the bottom centre
+  - dedup / prune / weld
+  - **LOD0 / LOD1 (50%) / LOD2 (15%)** with WebP textures, quantisation and
+    **EXT_meshopt_compression**
+  - a **5 MB** budget on LOD0
+- Stateless: reads and writes S3 and returns a validated result (`packages/jobs`, new). Model
+  problems become a `rejected` result without retry; infrastructure errors are retried.
+- Accepts Draco-compressed input.
+- Dockerised, and part of `docker compose up`.
+
+### FE (`apps/web`)
+
+- **`<ProductViewer3D>`** (React Three Fiber + drei):
+  - orbit and zoom, lights, contact shadow
+  - **W × D × H overlay** (dimension lines and labels) at true scale, with units through
+    `@homecraft/geometry`
+  - a dimension-accurate placeholder box when there is no model yet
+  - an error boundary
+- **Admin catalog** (`/admin/products`, now the admin home):
+  - list with search and status tabs
+  - create product
+  - editor: details, status, variants (mm inputs, AED price input → fils, weight in kg)
+  - per-variant 3D preview, model upload with live processing status, the pipeline report and
+    rejection hints
+  - images
+- English and Arabic strings for everything. Money helpers (`parseMajorToMinor`, `formatPrice`)
+  are unit-tested.
+
+### Fixes along the way
+
+- **Refresh-token race:** a losing concurrent refresh no longer clears the browser cookie, and a
+  stale refresh failure can no longer sign out a newer session (found by repeating the e2e suite).
+- Local and CI `AUTH_RATE_LIMIT_PER_MINUTE` set to 120; production keeps the default of 20.
+- `MAIL_FROM` is quoted in `.env` files so they can be sourced by a shell.
+
+### Sprint 2 acceptance criteria
+
+| Criterion                                                                             | Status                                                                                                                                              |
+| ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Uploading a correct GLB yields an optimised model under 5 MB with matching dimensions | ✅ Worker tests: output measures exactly 2000 × 900 × 850 mm, origin at the bottom centre, meshopt. Full-stack e2e: "Approved", served LOD0 < 5 MB. |
+| A model scaled wrong by 10% is rejected with a clear message                          | ✅ "width is 2200 mm, declared 2000 mm (+10.0%)" plus the hint "uniformly larger … by 10.0%". The previous model stays active.                      |
+| Viewer shows the dimension overlay                                                    | ✅ Labels "W 200 cm / D 90 cm / H 85 cm", asserted in e2e                                                                                           |
+
+### Verification (2026-12-08)
+
+| Check                                                       | Result                              |
+| ----------------------------------------------------------- | ----------------------------------- |
+| `pnpm turbo run lint typecheck test build`                  | ✅ 29/29 tasks                      |
+| `apps/api` (unit + integration on real Postgres)            | ✅ 59 passed (13 new catalog tests) |
+| `apps/asset-worker`                                         | ✅ 12 passed                        |
+| `apps/web` unit                                             | ✅ 8 passed                         |
+| Full-stack Playwright (accounts + catalog), **repeated 3×** | ✅ 21/21                            |
+| OpenAPI client regenerates without drift                    | ✅                                  |
+
+### Deferred (ADR 0008)
+
+- KTX2 textures (needs `toktx` in the worker image); WebP is used now.
+- Automatic thumbnails (needs headless WebGL).
+- Presigned S3 uploads (with the CDN).
 
 ---
 
@@ -273,15 +377,11 @@ _Last updated: 2026-12-08 · Plan: [`claude.md`](claude.md)_
 - Local machine note: an early compose run used the project name `3d-design`. Its unused Docker
   volumes (`3d-design_*`) can be removed with `docker volume rm` if wanted.
 
-## Next: Sprint 2 — catalog model and 3D asset pipeline
+## Next: Sprint 4 — storefront and search
 
-- **BE:**
-  - categories, seeding the 21 launch categories with en/ar names and placement rules
-  - products and variants, with W/D/H in mm mandatory
-  - media and style tags
-  - signed upload URLs to S3
-- **Asset worker** (BullMQ):
-  - validate GLB/glTF, then measure its bounding box against the declared dimensions (±2%)
-  - normalise origin and orientation
-  - Draco/Meshopt + KTX2 compression, 2 LODs and a thumbnail; write the `Asset3D` report
-- **FE:** a `<ProductViewer3D>` component with a W × D × H dimension overlay.
+- Meilisearch indexing on publish, with facets: category, price, colour, material, style and
+  dimension ranges
+- home page, category listing with filters, search
+- **product page** with gallery, variants, the 3D viewer and the dimensions table
+- category mega-menu read from the API
+- folded in from Sprint 3: admin category management

@@ -14,3 +14,4 @@ onlyBuiltDependencies:
 # Telemetry pinger bundled with swagger-ui; keep blocked.
 ignoredBuiltDependencies:
   - "@scarf/scarf"
+  - "@parcel/watcher"

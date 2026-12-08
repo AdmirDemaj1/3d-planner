@@ -34,6 +34,9 @@ export const envSchema = z.object({
   GOOGLE_CLIENT_ID: optionalString,
   APPLE_CLIENT_ID: optionalString,
 
+  // --- Queues ---
+  REDIS_URL: z.string().default("redis://localhost:6379"),
+
   // --- Email ---
   /** SMTP connection URL. Locally this is Mailpit (smtp://localhost:1025). */
   SMTP_URL: z.string().default("smtp://localhost:1025"),

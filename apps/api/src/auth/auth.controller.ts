@@ -170,12 +170,9 @@ export class AuthController {
     this.assertTrustedOrigin(req);
     const token = this.refreshCookie(req);
     if (!token) throw new UnauthorizedException("Not signed in");
-    try {
-      return this.send(res, await this.auth.refresh(token));
-    } catch (error) {
-      res.clearCookie(REFRESH_COOKIE, this.cookieOptions());
-      throw error;
-    }
+    // A failed refresh does not clear the cookie: when two refreshes race (two tabs), the loser's
+    // response would otherwise delete the fresh cookie the winner just set. Logout clears it.
+    return this.send(res, await this.auth.refresh(token));
   }
 
   @Post("logout")

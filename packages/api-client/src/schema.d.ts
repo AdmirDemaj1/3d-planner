@@ -414,6 +414,196 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** All categories with names (en/ar) and placement rules */
+        get: operations["listCategories"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/assets/{id}/lod/{level}.glb": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Optimised 3D model (LOD0 = full detail) */
+        get: operations["getAssetLod"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/media/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Product image */
+        get: operations["getMedia"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Products (newest changes first) */
+        get: operations["adminListProducts"];
+        put?: never;
+        /** Create a product (draft) for the house vendor */
+        post: operations["adminCreateProduct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/products/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Product with variants, 3D assets and media */
+        get: operations["adminGetProduct"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update a product or change its status */
+        patch: operations["adminUpdateProduct"];
+        trace?: never;
+    };
+    "/v1/admin/products/{id}/variants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a variant (W × D × H mm required) */
+        post: operations["adminCreateVariant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/variants/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a variant */
+        delete: operations["adminDeleteVariant"];
+        options?: never;
+        head?: never;
+        /** Update a variant. Changing W/D/H re-checks its model against the new size. */
+        patch: operations["adminUpdateVariant"];
+        trace?: never;
+    };
+    "/v1/admin/variants/{id}/model": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload a 3D model; it is validated, scale-checked (±2%) and optimised in the background */
+        post: operations["adminUploadModel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/assets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Processing status and report of an uploaded model */
+        get: operations["adminGetAsset"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/products/{id}/media": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a product image */
+        post: operations["adminAddMedia"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/media/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a product image */
+        delete: operations["adminDeleteMedia"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -632,6 +822,270 @@ export interface components {
             metadata: Record<string, never> | null;
             /** Format: date-time */
             createdAt: string;
+        };
+        CategoryDto: {
+            id: string;
+            /** @example sofas-armchairs */
+            slug: string;
+            nameEn: string;
+            nameAr: string;
+            parentId: string | null;
+            sortOrder: number;
+            /** @enum {string} */
+            placement: "floor" | "wall" | "ceiling" | "on_surface" | "outdoor";
+        };
+        ProductSummaryDto: {
+            id: string;
+            slug: string;
+            titleEn: string;
+            titleAr: string;
+            /** @enum {string} */
+            status: "draft" | "in_review" | "published" | "archived";
+            category: components["schemas"]["CategoryDto"];
+            variantCount: number;
+            /** @description Variants with a model that passed the scale check */
+            variantsWith3d: number;
+            /** @description Lowest variant price (minor units) */
+            fromPriceMinor: number | null;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        ProductListDto: {
+            items: components["schemas"]["ProductSummaryDto"][];
+            total: number;
+            page: number;
+            pageSize: number;
+        };
+        CreateProductDto: {
+            categoryId: string;
+            /** @example Oslo 3-seat sofa */
+            titleEn: string;
+            /** @example كنبة أوسلو بثلاثة مقاعد */
+            titleAr: string;
+            descriptionEn?: string;
+            descriptionAr?: string;
+            brand?: string;
+            /**
+             * @description Overrides the category placement
+             * @enum {string|null}
+             */
+            placement?: "floor" | "wall" | "ceiling" | "on_surface" | "outdoor" | null;
+            /**
+             * @example [
+             *       "scandinavian",
+             *       "minimal"
+             *     ]
+             */
+            styleTags?: string[];
+            colours?: string[];
+            materials?: string[];
+        };
+        DimensionsMmDto: {
+            /** @example 2000 */
+            width: number;
+            /** @example 900 */
+            depth: number;
+            /** @example 850 */
+            height: number;
+        };
+        AssetDto: {
+            id: string;
+            /** @enum {string} */
+            status: "processing" | "ready" | "rejected" | "failed";
+            declaredMm: components["schemas"]["DimensionsMmDto"];
+            measuredMm: components["schemas"]["DimensionsMmDto"] | null;
+            sourceBytes: number;
+            optimizedBytes: number | null;
+            /** @description API paths of the optimised GLBs, most detailed first (LOD0, LOD1, LOD2) */
+            lodUrls: string[];
+            /** @description Why the model was rejected or failed */
+            error: string | null;
+            /** @description Pipeline report: checks, hints, sizes, timings */
+            report: Record<string, never> | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            processedAt: string | null;
+        };
+        VariantDto: {
+            id: string;
+            sku: string;
+            nameEn: string;
+            nameAr: string;
+            priceMinor: number;
+            currency: string;
+            stock: number;
+            widthMm: number;
+            depthMm: number;
+            heightMm: number;
+            seatHeightMm: number | null;
+            weightG: number | null;
+            colour: string | null;
+            material: string | null;
+            sortOrder: number;
+            /** @description Model shown in the planner (passed the scale check) */
+            activeAsset: components["schemas"]["AssetDto"] | null;
+            /** @description Most recent upload, whatever its status */
+            latestAsset: components["schemas"]["AssetDto"] | null;
+        };
+        MediaDto: {
+            id: string;
+            /** @description API path of the image */
+            url: string;
+            contentType: string;
+            bytes: number;
+            altEn: string;
+            altAr: string;
+            sortOrder: number;
+        };
+        ProductDto: {
+            id: string;
+            slug: string;
+            vendorId: string;
+            category: components["schemas"]["CategoryDto"];
+            titleEn: string;
+            titleAr: string;
+            descriptionEn: string;
+            descriptionAr: string;
+            brand: string | null;
+            /** @enum {string|null} */
+            placement: "floor" | "wall" | "ceiling" | "on_surface" | "outdoor" | null;
+            /**
+             * @description Product placement, or the category default
+             * @enum {string}
+             */
+            effectivePlacement: "floor" | "wall" | "ceiling" | "on_surface" | "outdoor";
+            styleTags: string[];
+            colours: string[];
+            materials: string[];
+            /** @enum {string} */
+            status: "draft" | "in_review" | "published" | "archived";
+            variants: components["schemas"]["VariantDto"][];
+            media: components["schemas"]["MediaDto"][];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        UpdateProductDto: {
+            categoryId?: string;
+            /** @example Oslo 3-seat sofa */
+            titleEn?: string;
+            /** @example كنبة أوسلو بثلاثة مقاعد */
+            titleAr?: string;
+            descriptionEn?: string;
+            descriptionAr?: string;
+            brand?: string;
+            /**
+             * @description Overrides the category placement
+             * @enum {string|null}
+             */
+            placement?: "floor" | "wall" | "ceiling" | "on_surface" | "outdoor" | null;
+            /**
+             * @example [
+             *       "scandinavian",
+             *       "minimal"
+             *     ]
+             */
+            styleTags?: string[];
+            colours?: string[];
+            materials?: string[];
+            /** @enum {string} */
+            status?: "draft" | "in_review" | "published" | "archived";
+        };
+        CreateVariantDto: {
+            /** @example SOFA-OAK-GRY-3S */
+            sku: string;
+            /** @example Grey fabric */
+            nameEn?: string;
+            /** @example قماش رمادي */
+            nameAr?: string;
+            /**
+             * @description Price in minor units (fils): 299900 = AED 2,999.00
+             * @example 299900
+             */
+            priceMinor: number;
+            /**
+             * @default AED
+             * @example AED
+             */
+            currency: string;
+            /** @example 12 */
+            stock: number;
+            /**
+             * @description Width in integer millimetres (X)
+             * @example 2000
+             */
+            widthMm: number;
+            /**
+             * @description Depth in integer millimetres (Z)
+             * @example 900
+             */
+            depthMm: number;
+            /**
+             * @description Height in integer millimetres (Y)
+             * @example 850
+             */
+            heightMm: number;
+            /** @example 450 */
+            seatHeightMm?: number;
+            /**
+             * @description Weight in grams
+             * @example 54000
+             */
+            weightG?: number;
+            /** @example grey */
+            colour?: string;
+            /** @example fabric */
+            material?: string;
+            sortOrder?: number;
+        };
+        UpdateVariantDto: {
+            /** @example SOFA-OAK-GRY-3S */
+            sku?: string;
+            /** @example Grey fabric */
+            nameEn?: string;
+            /** @example قماش رمادي */
+            nameAr?: string;
+            /**
+             * @description Price in minor units (fils): 299900 = AED 2,999.00
+             * @example 299900
+             */
+            priceMinor?: number;
+            /**
+             * @default AED
+             * @example AED
+             */
+            currency: string;
+            /** @example 12 */
+            stock?: number;
+            /**
+             * @description Width in integer millimetres (X)
+             * @example 2000
+             */
+            widthMm?: number;
+            /**
+             * @description Depth in integer millimetres (Z)
+             * @example 900
+             */
+            depthMm?: number;
+            /**
+             * @description Height in integer millimetres (Y)
+             * @example 850
+             */
+            heightMm?: number;
+            /** @example 450 */
+            seatHeightMm?: number;
+            /**
+             * @description Weight in grams
+             * @example 54000
+             */
+            weightG?: number;
+            /** @example grey */
+            colour?: string;
+            /** @example fabric */
+            material?: string;
+            sortOrder?: number;
         };
     };
     responses: never;
@@ -1613,6 +2067,556 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AuditLogEntryDto"][];
                 };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listCategories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryDto"][];
+                };
+            };
+        };
+    };
+    getAssetLod: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                level: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "model/gltf-binary": string;
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "model/gltf-binary": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getMedia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": string;
+                    "image/jpeg": string;
+                    "image/webp": string;
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": components["schemas"]["ErrorResponse"];
+                    "image/jpeg": components["schemas"]["ErrorResponse"];
+                    "image/webp": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    adminListProducts: {
+        parameters: {
+            query?: {
+                status?: "draft" | "in_review" | "published" | "archived";
+                /** @description Search in titles and SKUs */
+                q?: string;
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductListDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    adminCreateProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateProductDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    adminGetProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    adminUpdateProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateProductDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    adminCreateVariant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateVariantDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description SKU already exists */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    adminDeleteVariant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    adminUpdateVariant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateVariantDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    adminUploadModel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description Single .glb file, max 100 MB
+                     */
+                    model: string;
+                };
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    adminGetAsset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    adminAddMedia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description PNG, JPEG or WebP, max 10 MB
+                     */
+                    image: string;
+                    altEn?: string;
+                    altAr?: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    adminDeleteMedia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             401: {
                 headers: {

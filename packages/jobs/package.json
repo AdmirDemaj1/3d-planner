@@ -1,0 +1,30 @@
+{
+  "name": "@homecraft/jobs",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Queue names and job payload/result contracts shared by the API (producer) and workers.",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@homecraft/config": "workspace:*",
+    "@types/node": "24.19.4",
+    "typescript": "6.0.3"
+  }
+}

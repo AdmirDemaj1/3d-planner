@@ -35,11 +35,12 @@ To develop with hot reload instead, run only the infrastructure in Docker
 ```
 apps/web            Next.js 16: storefront, planner, tour, vendor portal, admin (en + ar)
 apps/api            NestJS 12 modular monolith + Prisma 7 (PostgreSQL + pgvector)
-apps/asset-worker   3D model validation and optimisation (Sprint 2)
+apps/asset-worker   BullMQ worker: glTF validation, ±2% scale check, normalisation, meshopt + LODs
 services/ai         Python FastAPI: agents, solver, embeddings
 services/vision     Python: floor plan and room photo models (Sprint 8–9)
 packages/scene-schema  Shared scene JSON contract (Zod + JSON Schema), units: mm
 packages/geometry   Shared true-scale geometry; the only place units are converted
+packages/jobs       Queue names and job contracts shared by the API and workers
 packages/ui         Shared React components (shadcn/ui pattern)
 packages/api-client Typed API client generated from OpenAPI
 packages/config     Shared tsconfig presets

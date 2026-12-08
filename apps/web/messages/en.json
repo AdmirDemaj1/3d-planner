@@ -36,7 +36,8 @@
   },
   "admin": {
     "title": "Admin console",
-    "navVendors": "Vendor applications"
+    "navVendors": "Vendor applications",
+    "navProducts": "Products"
   },
   "footer": {
     "rights": "© {year} HomeCraft. All rights reserved.",
@@ -80,7 +81,10 @@
     "resetInvalid": "This reset link is invalid or has expired.",
     "alreadyVendorMember": "This person already belongs to a vendor.",
     "invitationInvalid": "This invitation is invalid or has expired.",
-    "invitationOtherEmail": "This invitation was sent to a different email address. Sign in with that email to accept it."
+    "invitationOtherEmail": "This invitation was sent to a different email address. Sign in with that email to accept it.",
+    "skuTaken": "This SKU is already used by another variant.",
+    "glbOnly": "Upload a single binary glTF file (.glb).",
+    "publishNeedsVariant": "Add at least one variant before publishing."
   },
   "auth": {
     "checkingSession": "Checking your session…",
@@ -234,5 +238,101 @@
     "confirmReject": "Reject application",
     "confirmSuspend": "Suspend vendor",
     "cancel": "Cancel"
+  },
+  "adminCatalog": {
+    "title": "Products",
+    "newProduct": "New product",
+    "search": "Search titles and SKUs",
+    "filter": "Filter by status",
+    "all": "All",
+    "loading": "Loading…",
+    "empty": "No products yet.",
+    "product": "Product",
+    "category": "Category",
+    "statusLabel": "Status",
+    "variants": "Variants",
+    "models3d": "3D models",
+    "fromPrice": "From",
+    "status": {
+      "draft": "Draft",
+      "in_review": "In review",
+      "published": "Published",
+      "archived": "Archived"
+    },
+    "invalidField": "Please check this field.",
+    "chooseCategory": "Choose a category",
+    "titleEn": "Title (English)",
+    "titleAr": "Title (Arabic)",
+    "descriptionEn": "Description (English)",
+    "descriptionAr": "Description (Arabic)",
+    "brand": "Brand",
+    "optional": "Optional",
+    "placement": "Placement in the planner",
+    "placementHint": "Leave as the category default unless this product differs (e.g. a floor lamp).",
+    "placementDefault": "Category default",
+    "placements": {
+      "floor": "On the floor",
+      "wall": "On a wall",
+      "ceiling": "From the ceiling",
+      "on_surface": "On a surface",
+      "outdoor": "Outdoor"
+    },
+    "styleTags": "Style tags",
+    "colours": "Colours",
+    "materials": "Materials",
+    "commaHint": "Separate with commas.",
+    "saved": "Saved.",
+    "save": "Save",
+    "create": "Create product",
+    "details": "Product details",
+    "backToList": "← All products",
+    "notFound": "Product not found.",
+    "variantsTitle": "Variants",
+    "noVariants": "No variants yet. Every variant needs exact dimensions in millimetres.",
+    "addVariant": "Add variant",
+    "saveVariant": "Save variant",
+    "edit": "Edit",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "confirmDeleteVariant": "Delete this variant and its 3D models?",
+    "inStock": "{count} in stock",
+    "dimensionsLegend": "Exact size in millimetres (required)",
+    "priceInvalid": "Enter an amount like 2999 or 2999.50.",
+    "fields": {
+      "sku": "SKU",
+      "nameEn": "Variant name (English)",
+      "nameAr": "Variant name (Arabic)",
+      "price": "Price (AED)",
+      "stock": "Stock",
+      "weightKg": "Weight (kg)",
+      "widthMm": "Width W (mm)",
+      "depthMm": "Depth D (mm)",
+      "heightMm": "Height H (mm)",
+      "seatHeightMm": "Seat height (mm)",
+      "colour": "Colour",
+      "material": "Material"
+    },
+    "viewerLabel": "3D view of variant {sku} with its dimensions",
+    "placeholderNote": "No approved 3D model yet: showing a box at the exact declared size.",
+    "media": "Images",
+    "noMedia": "No images yet.",
+    "addImage": "Add an image",
+    "imageHint": "PNG, JPEG or WebP, up to 10 MB.",
+    "assets": {
+      "upload": "Upload 3D model",
+      "uploadHint": "A single .glb file (glTF 2.0) in metres, Y-up, facing +Z. It must match W × D × H within ±2%.",
+      "none": "No 3D model uploaded yet.",
+      "previousKept": "The previous approved model stays active until a new one passes.",
+      "processing": "Checking and optimising the model…",
+      "measured": "Measured",
+      "optimized": "Optimised",
+      "report": "Pipeline report",
+      "status": {
+        "processing": "Processing",
+        "ready": "Approved",
+        "rejected": "Rejected",
+        "failed": "Failed"
+      }
+    }
   }
 }
