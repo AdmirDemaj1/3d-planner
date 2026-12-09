@@ -72,6 +72,21 @@ test.describe("Sprint 9: room photos to a true-scale room, and the shopper's own
     await keep.getByLabel("W").fill("160");
     await keep.getByLabel("D").fill("205");
     await keep.getByLabel("H").fill("45");
+    // A real user scrolls with the wheel: the page must scroll down to the create button.
+    await page.mouse.move(700, 500);
+    // Start from the top, as a user does (tapping above scrolled the page programmatically).
+    await page.evaluate(() => {
+      document.querySelector("main")?.scrollTo(0, 0);
+      window.scrollTo(0, 0);
+    });
+    const button = page.getByTestId("accept-room");
+    const viewport = page.viewportSize()!;
+    for (let i = 0; i < 40; i++) {
+      const box = await button.boundingBox();
+      if (box && box.y >= 0 && box.y + box.height <= viewport.height) break;
+      await page.mouse.wheel(0, 250);
+    }
+    await expect(page.getByTestId("accept-room")).toBeInViewport();
     await page.getByLabel("Home name").fill("Photo bedroom");
     await page.getByLabel("Type").selectOption("bedroom");
     await page.getByTestId("accept-room").click();

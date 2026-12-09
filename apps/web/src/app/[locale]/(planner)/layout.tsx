@@ -18,7 +18,9 @@ export default async function PlannerLayout({ children }: { children: ReactNode 
           <AccountMenu />
         </div>
       </header>
-      <main id="main" className="relative flex-1 overflow-hidden">
+      {/* Scrolls when a page is taller than the window (upload, photos, my homes); the editor fits
+          exactly, so it never scrolls on desktop. */}
+      <main id="main" className="relative min-h-0 flex-1 overflow-y-auto">
         {children}
       </main>
     </div>
