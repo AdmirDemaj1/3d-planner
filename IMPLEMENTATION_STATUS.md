@@ -21,6 +21,118 @@ _Last updated: 2026-12-08 · Plan: [`claude.md`](claude.md)_
 
 ---
 
+## Sprint 8 — what was built
+
+([ADR 0013](docs/adr/0013-plan-recognition.md))
+
+### AI / vision (`services/vision`, new Python FastAPI service, CPU)
+
+- `POST /internal/recognize-plan` (service token) takes PNG, JPEG or PDF bytes and streams
+  NDJSON progress, then the result. Stages: preprocess, walls, rooms, reading_text, scale.
+- **Preprocessing**: PDF page 1 to image, working size, deskew (±10°), crop. Returns the
+  transform from uploaded pixels to processed pixels.
+- **Walls** (OpenCV):
+  - wall thickness and thin-line width estimated from the strokes; thin lines removed
+  - horizontal and vertical walls separated; collinear pieces merged across door and window gaps
+  - junctions snapped; dangling ends closed across a door next to a corner
+  - door leaves dropped; diagonal walls found with low confidence
+- **Openings**: windows (lines through the gap) and doors, with swing side and hinge read from
+  the arc and leaf.
+- **Rooms**: closed faces of the wall graph (shapely), the same rule as the editor.
+- **Claude** (`claude-opus-5-5`, optional):
+  - reads room labels (name, type, position) and dimension annotations (value in mm and the span
+    measured), with structured output, effort `medium` and refusal fallbacks
+  - the image is resized to the model's limits, so the coordinates it returns map back exactly
+  - every value is validated
+  - without `ANTHROPIC_API_KEY` the step is skipped, with a warning
+- **Scale**: dimension spans are snapped to wall lines, then the median of the estimates is
+  taken, with a confidence.
+- **Synthetic labelled plans**, plus `evals/plan_recognition.py`: 120 plans with noise, rotation,
+  JPEG artefacts, door leaves and arcs, windows, text, dimensions and furniture. CI fails below
+  0.85 wall recall.
+- 18 pytest tests (pipeline, deskew, vector PDF, door swings, Claude reader with a fake client,
+  scale, endpoint and auth). ruff and mypy (strict) pass.
+
+### Geometry and schema (`packages/geometry`, `packages/scene-schema`)
+
+- `planFromPixels(recognized, { mmPerPx, excludeWallIds, ceilingHeight })` is the only place
+  pixels become mm. It:
+  - drops walls shorter than 10 cm
+  - places openings inside their walls and drops overlaps
+  - detects rooms from the walls, with names and types from the recognised labels
+- Also `mmPerPxFromLine`, `isPlausibleScale` and `planSummary`. 6 new tests (63 geometry tests in
+  total).
+- Scenes get an optional `floors[].calibration` (`mmPerPx`, `source`, `referenceMm`). The change
+  is additive, so `schemaVersion` stays 1.
+
+### BE (`apps/api`)
+
+- **Migration `0007_ai_jobs`**: `ai_jobs` with type, status, progress, stage, input and output
+  storage keys, the validated result, error, attempts, LLM model, tokens, cost and the accepted
+  home.
+- **`ai-jobs` module**:
+  - `POST /v1/ai-jobs/plan-recognition` (multipart, ≤ 20 MB, magic-byte check, private storage,
+    `AI_JOBS_PER_HOUR` limit per user)
+  - `GET /v1/ai-jobs/{id}` and `GET /v1/ai-jobs/{id}/image`, owner only
+  - `POST /v1/ai-jobs/{id}/accept`: needs a calibration, builds the scene with `planFromPixels`,
+    validates it, creates a home with source `upload`, and works once only
+- **BullMQ worker** with 3 attempts, backoff and a per-attempt timeout. Bad input and invalid
+  results fail at once.
+- The **vision result is validated with zod** before it is stored (rule 4).
+- **WebSocket `/v1/ws`**: auth with the access token, subscribe to your own jobs, receive live
+  job snapshots. Other origins are rejected.
+- 7 new integration tests (127 API tests in total). OpenAPI client regenerated.
+
+### FE (`apps/web`)
+
+- "Upload a floor plan" entry in the new-home form leads to `/planner/upload`.
+- **Upload**: drop zone, client-side size and type checks, clear errors (including the rate
+  limit).
+- **Progress**: live from the WebSocket, with polling as a fallback. Stage labels; resumable with
+  `?job=`.
+- **Review**:
+  - the processed image with an SVG overlay of the detected walls, doors, windows, rooms and
+    dimensions read
+  - **low-confidence elements in orange**; click a wall to remove it or bring it back
+  - warnings explained in plain words
+- **Calibration** (mandatory):
+  - the scale read from the plan's dimensions, or **draw a line over a known length** and enter
+    it
+  - room areas, the total and the longest wall are shown for a sanity check
+- **Accept and edit** creates the home and opens it in the 2D/3D editor.
+- English and Arabic strings.
+
+### Sprint 8 acceptance criteria
+
+| Criterion                                             | Status                                                                                                                                     |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| ≥ 85 % of walls detected on the evaluation set        | ✅ 99.9 % wall recall, 99.8 % precision on 120 **synthetic** labelled plans (CI-gated). ⚠️ No real plans in the set yet (Q17)              |
+| Every recognised plan is calibrated before furnishing | ✅ the accept endpoint requires a scale (integration test); the UI blocks accept until calibrated (e2e); the scene records the calibration |
+| The user can fix any wrong wall in the editor         | ✅ remove walls in the review step (e2e), then the plan opens in the normal editor (e2e checks rooms and area there)                       |
+
+### Verification (2026-12-09)
+
+| Check                                                                                 | Result                                                                |
+| ------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `pnpm format:check`, `lint`, `typecheck`, `test`, `build`                             | ✅                                                                    |
+| `services/vision`: ruff, mypy (strict), pytest                                        | ✅ 18 passed                                                          |
+| Plan recognition evaluation (120 synthetic plans)                                     | ✅ wall recall 0.999 · precision 0.998 · rooms 0.975 · openings 0.989 |
+| `packages/geometry` / `scene-schema`                                                  | ✅ 63 / 16 passed                                                     |
+| `apps/api` (unit + integration)                                                       | ✅ 127 passed (7 AI job tests, incl. WebSocket)                       |
+| Web shell Playwright (desktop + mobile)                                               | ✅ 20 passed                                                          |
+| Full-stack Playwright (Sprints 1, 2, 4–8, incl. real vision service), **repeated 3×** | ✅ 72/72                                                              |
+| OpenAPI client regenerated                                                            | ✅                                                                    |
+
+### Notes
+
+- **No Anthropic key is configured on this machine**, so the full-stack run covers the path where
+  the scale is set by hand. The Claude reader is tested with a fake client. Set
+  `ANTHROPIC_API_KEY` in `.env` to enable automatic scale from dimension text.
+- The evaluation set is synthetic; real plans are not measured yet (Q17).
+- Uploads to Claude need a privacy decision (Q18).
+
+---
+
 ## Sprint 7 — what was built
 
 ([ADR 0012](docs/adr/0012-furnishing-and-3d-view.md))
@@ -705,13 +817,12 @@ Found by repeating the full-stack suite:
 - Local machine note: an early compose run used the project name `3d-design`. Its unused Docker
   volumes (`3d-design_*`) can be removed with `docker volume rm` if wanted.
 
-## Next: Sprint 8 — Floor plan upload and recognition
+## Next: Sprint 9 — Room photos to a 3D room
 
-- `POST /recognize-plan` AI job: PDF to image, clean-up, wall/door/window segmentation,
-  vectorising, room polygons, and Claude reading room labels and dimension text to propose a
-  scale. The output is a scene JSON with a confidence for each element.
-- An evaluation set of 100+ labelled plans; the target is ≥ 85% of walls correct.
-- An `ai-jobs` module with WebSocket progress; an upload flow; an overlay on the original image;
-  a calibration tool; "accept and edit" into the 2D editor.
-- The 2D editor, scene schema and geometry from Sprints 6 and 7 are what a recognised plan lands
-  in.
+- Pipeline: per-photo depth and room layout estimation, segmentation of windows, doors and
+  furniture, and Claude describing style, colours and materials. Combine 1–6 photos into a room
+  polygon, scaled by a measurement the user confirms.
+- It runs in `services/vision` as a new job type (`room_reconstruction`), using the AI jobs,
+  WebSocket and accept flow built in Sprint 8.
+- Needs a decision on GPU hosting for depth and segmentation models (or CPU-sized models to
+  start).

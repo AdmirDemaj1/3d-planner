@@ -129,6 +129,16 @@ function NewHome({ onCancel }: { onCancel: () => void }) {
       </Field>
       <div className="grid gap-2">
         <h2 className="text-lg font-semibold">{t("startFrom")}</h2>
+        <Link
+          href="/planner/upload"
+          className="flex max-w-sm items-center gap-3 rounded-lg border border-dashed border-border p-4 hover:border-primary"
+          data-testid="upload-plan-link"
+        >
+          <span className="grid">
+            <span className="font-medium">{t("upload.title")}</span>
+            <span className="text-sm text-muted-foreground">{t("upload.entryHint")}</span>
+          </span>
+        </Link>
         <SampleGallery selected={sample} onSelect={setSample} />
       </div>
       {failure ? <Alert variant="error">{errorMessage(failure)}</Alert> : null}

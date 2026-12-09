@@ -1209,6 +1209,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/ai-jobs/plan-recognition": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload a floor plan (PNG, JPEG or PDF, ≤ 20 MB) to recognise */
+        post: operations["createPlanRecognition"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ai-jobs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Job status, progress and result */
+        get: operations["getAiJob"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ai-jobs/{id}/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The processed plan image the result's pixel coordinates refer to */
+        get: operations["getAiJobImage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ai-jobs/{id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a home from a calibrated plan recognition */
+        post: operations["acceptPlanRecognition"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2178,6 +2246,50 @@ export interface components {
             };
             /** Format: date-time */
             updatedAt: string;
+        };
+        AiJobErrorDto: {
+            /** @example UNREADABLE_IMAGE */
+            code: string;
+            message: string;
+        };
+        AiJobDto: {
+            id: string;
+            /** @enum {string} */
+            type: "plan_recognition" | "room_reconstruction" | "design" | "chat";
+            /** @enum {string} */
+            status: "queued" | "running" | "succeeded" | "failed";
+            progress: number;
+            /** @example walls */
+            stage: string | null;
+            inputName: string | null;
+            error: components["schemas"]["AiJobErrorDto"] | null;
+            /** @description Plan recognition: walls, openings, rooms (pixels of the processed image at /v1/ai-jobs/{id}/image), dimensions read, proposed scale and warnings. */
+            result: {
+                [key: string]: unknown;
+            } | null;
+            /** @description Home created from this result */
+            acceptedHomeId: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        AcceptPlanDto: {
+            /** @example Our apartment */
+            name: string;
+            /**
+             * @description Millimetres per pixel of the processed image
+             * @example 10
+             */
+            mmPerPx: number;
+            /** @enum {string} */
+            calibrationSource: "dimension_text" | "user_line";
+            /** @description Known length of the user's calibration line (mm) */
+            referenceMm?: number;
+            /** @description Ceiling height in mm (2700 when omitted) */
+            ceilingHeight?: number;
+            /** @description Recognised walls the user removed */
+            excludeWallIds?: string[];
         };
     };
     responses: never;
@@ -5264,6 +5376,136 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    createPlanRecognition: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiJobDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Per-user hourly AI job limit reached */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getAiJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiJobDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getAiJobImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    acceptPlanRecognition: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptPlanDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeDto"];
+                };
+            };
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

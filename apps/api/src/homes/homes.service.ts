@@ -206,6 +206,28 @@ export class HomesService implements OnApplicationBootstrap {
     return this.getHome(ownerId, home.id);
   }
 
+  /** Creates a home from a scene built elsewhere (e.g. an accepted plan recognition). The scene
+   * is validated here like every other save. */
+  async createHomeWithScene(
+    ownerId: string,
+    name: string,
+    source: "upload" | "photos",
+    input: unknown,
+  ): Promise<HomeDto> {
+    const scene = validateScene(input);
+    const home = await this.prisma.home.create({
+      data: {
+        ownerId,
+        name,
+        source,
+        designs: {
+          create: { name: "Main design", schemaVersion: scene.schemaVersion, scene: json(scene) },
+        },
+      },
+    });
+    return this.getHome(ownerId, home.id);
+  }
+
   async renameHome(ownerId: string, id: string, name: string): Promise<HomeDto> {
     await this.ownHome(ownerId, id);
     await this.prisma.home.update({ where: { id }, data: { name } });

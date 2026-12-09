@@ -4805,6 +4805,206 @@
           "planner: shared designs"
         ]
       }
+    },
+    "/v1/ai-jobs/plan-recognition": {
+      "post": {
+        "operationId": "createPlanRecognition",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiJobDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Per-user hourly AI job limit reached"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Upload a floor plan (PNG, JPEG or PDF, ≤ 20 MB) to recognise",
+        "tags": [
+          "ai jobs"
+        ]
+      }
+    },
+    "/v1/ai-jobs/{id}": {
+      "get": {
+        "operationId": "getAiJob",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiJobDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Job status, progress and result",
+        "tags": [
+          "ai jobs"
+        ]
+      }
+    },
+    "/v1/ai-jobs/{id}/image": {
+      "get": {
+        "operationId": "getAiJobImage",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The processed plan image the result's pixel coordinates refer to",
+        "tags": [
+          "ai jobs"
+        ]
+      }
+    },
+    "/v1/ai-jobs/{id}/accept": {
+      "post": {
+        "operationId": "acceptPlanRecognition",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptPlanDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HomeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a home from a calibrated plan recognition",
+        "tags": [
+          "ai jobs"
+        ]
+      }
     }
   },
   "info": {
@@ -8108,6 +8308,144 @@
           "homeName",
           "scene",
           "updatedAt"
+        ]
+      },
+      "AiJobErrorDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "UNREADABLE_IMAGE"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ]
+      },
+      "AiJobDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "plan_recognition",
+              "room_reconstruction",
+              "design",
+              "chat"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "succeeded",
+              "failed"
+            ]
+          },
+          "progress": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "stage": {
+            "type": "string",
+            "nullable": true,
+            "example": "walls"
+          },
+          "inputName": {
+            "type": "string",
+            "nullable": true
+          },
+          "error": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AiJobErrorDto"
+              }
+            ]
+          },
+          "result": {
+            "type": "object",
+            "additionalProperties": true,
+            "nullable": true,
+            "description": "Plan recognition: walls, openings, rooms (pixels of the processed image at /v1/ai-jobs/{id}/image), dimensions read, proposed scale and warnings."
+          },
+          "acceptedHomeId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Home created from this result"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "status",
+          "progress",
+          "stage",
+          "inputName",
+          "error",
+          "result",
+          "acceptedHomeId",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "AcceptPlanDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Our apartment"
+          },
+          "mmPerPx": {
+            "type": "number",
+            "description": "Millimetres per pixel of the processed image",
+            "example": 10
+          },
+          "calibrationSource": {
+            "type": "string",
+            "enum": [
+              "dimension_text",
+              "user_line"
+            ]
+          },
+          "referenceMm": {
+            "type": "number",
+            "description": "Known length of the user's calibration line (mm)"
+          },
+          "ceilingHeight": {
+            "type": "number",
+            "description": "Ceiling height in mm (2700 when omitted)"
+          },
+          "excludeWallIds": {
+            "description": "Recognised walls the user removed",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "mmPerPx",
+          "calibrationSource"
         ]
       }
     }

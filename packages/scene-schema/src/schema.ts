@@ -93,12 +93,20 @@ export const placedItem = z.strictObject({
   locked: z.boolean().optional(),
 });
 
+export const calibration = z.strictObject({
+  mmPerPx: z.number().positive().max(1000).describe("Scale of the source drawing"),
+  source: z.enum(["dimension_text", "user_line"]),
+  referenceMm: positiveMm.optional().describe("Known length used for a user-drawn line"),
+});
+
 export const floor = z
   .strictObject({
     id,
     name: z.string().max(80).optional(),
     level: z.int().optional().describe("0 = ground floor"),
     ceilingHeight: positiveMm,
+    // Additive, optional (Sprint 8): set when the floor came from an uploaded plan.
+    calibration: calibration.optional().describe("How an uploaded plan was scaled"),
     walls: z.array(wall),
     openings: z.array(opening),
     rooms: z.array(room),
@@ -181,4 +189,5 @@ export type RoomType = z.infer<typeof roomType>;
 export type Room = z.infer<typeof room>;
 export type PlacedItem = z.infer<typeof placedItem>;
 export type Floor = z.infer<typeof floor>;
+export type Calibration = z.infer<typeof calibration>;
 export type Scene = z.infer<typeof scene>;

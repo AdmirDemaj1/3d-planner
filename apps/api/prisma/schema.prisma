@@ -72,6 +72,7 @@ model User {
   passwordResetTokens PasswordResetToken[]
   vendorMembership    VendorMember?
   homes               Home[]
+  aiJobs              AiJob[]
 
   @@map("users")
 }
@@ -587,4 +588,61 @@ model Design {
 
   @@index([homeId, updatedAt])
   @@map("designs")
+}
+
+// -----------------------------------------------------------------------------
+// AI jobs (Sprint 8): long-running AI and vision work, owned by a user
+// -----------------------------------------------------------------------------
+
+enum AiJobType {
+  plan_recognition
+  room_reconstruction
+  design
+  chat
+
+  @@map("ai_job_type")
+}
+
+enum AiJobStatus {
+  queued
+  running
+  succeeded
+  failed
+
+  @@map("ai_job_status")
+}
+
+model AiJob {
+  id              String      @id @default(uuid(7))
+  userId          String      @map("user_id")
+  type            AiJobType
+  status          AiJobStatus @default(queued)
+  /// 0–1
+  progress        Float       @default(0)
+  stage           String?
+  /// Object storage key of the uploaded input (private).
+  inputKey        String?     @map("input_key")
+  inputName       String?     @map("input_name")
+  inputMime       String?     @map("input_mime")
+  /// Object storage key of an output image (e.g. the processed plan the result refers to).
+  outputKey       String?     @map("output_key")
+  result          Json?
+  errorCode       String?     @map("error_code")
+  errorMessage    String?     @map("error_message")
+  attempts        Int         @default(0)
+  llmModel        String?     @map("llm_model")
+  llmInputTokens  Int?        @map("llm_input_tokens")
+  llmOutputTokens Int?        @map("llm_output_tokens")
+  costUsd         Decimal?    @map("cost_usd") @db.Decimal(10, 5)
+  /// The home created when the user accepted the result.
+  acceptedHomeId  String?     @map("accepted_home_id")
+  createdAt       DateTime    @default(now()) @map("created_at")
+  updatedAt       DateTime    @updatedAt @map("updated_at")
+  startedAt       DateTime?   @map("started_at")
+  finishedAt      DateTime?   @map("finished_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("ai_jobs")
 }

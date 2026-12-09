@@ -18,6 +18,14 @@ export const envSchema = z.object({
   AI_SERVICE_URL: z.url(),
   /** Shared secret for NestJS → Python calls. Never sent to the browser. */
   AI_SERVICE_TOKEN: z.string().min(32, "AI_SERVICE_TOKEN must be at least 32 characters"),
+  /** Python vision service (floor plan recognition). Same service token as the AI service. */
+  VISION_SERVICE_URL: z.url().default("http://localhost:8001"),
+  /** AI jobs each user may start per hour (all types). */
+  AI_JOBS_PER_HOUR: z.coerce.number().int().positive().default(20),
+  /** Hard limit for one attempt of an AI job, in seconds. */
+  AI_JOB_TIMEOUT_SECONDS: z.coerce.number().int().min(10).max(1800).default(180),
+  /** AI jobs processed at the same time by one API instance. */
+  AI_JOB_CONCURRENCY: z.coerce.number().int().min(1).max(32).default(2),
   SENTRY_DSN: optionalString,
   SENTRY_TRACES_SAMPLE_RATE: z.coerce.number().min(0).max(1).default(0.1),
 

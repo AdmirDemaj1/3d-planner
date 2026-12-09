@@ -111,6 +111,17 @@ async function authedFetch(input: Request): Promise<Response> {
   return (await refreshSession()) ? send(retryCopy) : res;
 }
 
+/** Authenticated fetch for calls the typed client does not cover (multipart uploads, images). */
+export function authorizedFetch(path: string, init: RequestInit = {}): Promise<Response> {
+  return authedFetch(new Request(`${API_URL}${path}`, { credentials: "include", ...init }));
+}
+
+/** A current access token (refreshed if about to expire), e.g. for the WebSocket. */
+export async function freshAccessToken(): Promise<string | null> {
+  await ensureFreshToken();
+  return useSession.getState().accessToken;
+}
+
 /** Client for authenticated endpoints. */
 export const api = createApiClient(API_URL, { credentials: "include", fetch: authedFetch });
 

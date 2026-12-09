@@ -20,6 +20,8 @@ import {
 } from "../../src/queue/asset-jobs.js";
 import type { AssetJobData } from "@homecraft/jobs";
 import { StorageService } from "../../src/storage/storage.service.js";
+import { type AiJobProcessor, AiJobQueue } from "../../src/ai-jobs/ai-job-queue.js";
+import { VisionClient, VisionInputError } from "../../src/ai-jobs/vision-client.js";
 
 export const WEB_ORIGIN = "http://localhost:3000";
 export const PASSWORD = "correct horse battery staple";
@@ -58,6 +60,43 @@ export class FakeAssetJobs extends AssetJobs {
   }
   async complete(assetId: string, outcome: AssetOutcome): Promise<void> {
     await this.handler!(assetId, outcome);
+  }
+}
+
+/** Records enqueued AI jobs; tests run attempts with `run()` (as the BullMQ worker would). */
+export class FakeAiJobQueue extends AiJobQueue {
+  readonly enqueued: string[] = [];
+  private processor: AiJobProcessor | null = null;
+  async enqueue(jobId: string): Promise<void> {
+    this.enqueued.push(jobId);
+  }
+  process(processor: AiJobProcessor): void {
+    this.processor = processor;
+  }
+  run(jobId: string, attempt = 1, final = attempt >= 3): Promise<void> {
+    return this.processor!({ jobId, attempt, final });
+  }
+}
+
+export type VisionScript =
+  | { kind: "result"; result: Record<string, unknown>; progress?: [string, number][] }
+  | { kind: "input-error"; code: string; message: string }
+  | { kind: "down" };
+
+/** Scripted vision service: returns the next scripted outcome for each call. */
+export class FakeVisionClient extends VisionClient {
+  readonly script: VisionScript[] = [];
+  readonly received: Buffer[] = [];
+  async recognizePlan(
+    data: Buffer,
+    onProgress: (stage: string, progress: number) => Promise<void> | void,
+  ): Promise<Record<string, unknown>> {
+    this.received.push(data);
+    const next = this.script.shift();
+    if (!next || next.kind === "down") throw new Error("connect ECONNREFUSED vision");
+    if (next.kind === "input-error") throw new VisionInputError(next.code, next.message);
+    for (const [stage, p] of next.progress ?? []) await onProgress(stage, p);
+    return next.result;
   }
 }
 
@@ -116,6 +155,8 @@ export interface TestContext {
   storage: FakeStorage;
   oauthKeys: FakeOAuthKeys;
   jobs: FakeAssetJobs;
+  aiQueue: FakeAiJobQueue;
+  vision: FakeVisionClient;
   search: SearchService;
 }
 
@@ -124,6 +165,8 @@ export async function createTestApp(): Promise<TestContext> {
   const storage = new FakeStorage();
   const oauthKeys = await FakeOAuthKeys.create();
   const jobs = new FakeAssetJobs();
+  const aiQueue = new FakeAiJobQueue();
+  const vision = new FakeVisionClient();
 
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(MailService)
@@ -132,6 +175,10 @@ export async function createTestApp(): Promise<TestContext> {
     .useValue(storage)
     .overrideProvider(AssetJobs)
     .useValue(jobs)
+    .overrideProvider(AiJobQueue)
+    .useValue(aiQueue)
+    .overrideProvider(VisionClient)
+    .useValue(vision)
     .compile();
 
   // Point the real OAuthService at the local key set.
@@ -149,6 +196,8 @@ export async function createTestApp(): Promise<TestContext> {
     storage,
     oauthKeys,
     jobs,
+    aiQueue,
+    vision,
     search: app.get(SearchService),
   };
 }

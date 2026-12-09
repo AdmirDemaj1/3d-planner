@@ -17,5 +17,6 @@ import { HomesService } from "./homes.service.js";
     SharedDesignsController,
   ],
   providers: [HomesService],
+  exports: [HomesService],
 })
 export class HomesModule {}

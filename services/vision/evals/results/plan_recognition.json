@@ -1,0 +1,53 @@
+{
+  "plans": 120,
+  "wall_recall": 0.9989,
+  "wall_precision": 0.9982,
+  "room_count_accuracy": 0.975,
+  "opening_recall": 0.9891,
+  "scale_estimated": 120,
+  "scale_error_median": 0.0043,
+  "scale_within_2pct": 1.0,
+  "target_wall_recall": 0.85,
+  "worst": [
+    {
+      "seed": 64,
+      "wall_recall": 0.889,
+      "rooms": [
+        6,
+        6
+      ]
+    },
+    {
+      "seed": 1,
+      "wall_recall": 1.0,
+      "rooms": [
+        3,
+        3
+      ]
+    },
+    {
+      "seed": 2,
+      "wall_recall": 1.0,
+      "rooms": [
+        3,
+        3
+      ]
+    },
+    {
+      "seed": 3,
+      "wall_recall": 1.0,
+      "rooms": [
+        5,
+        5
+      ]
+    },
+    {
+      "seed": 4,
+      "wall_recall": 1.0,
+      "rooms": [
+        6,
+        6
+      ]
+    }
+  ]
+}

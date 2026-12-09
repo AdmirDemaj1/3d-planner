@@ -37,6 +37,36 @@
             "maximum": 9007199254740991,
             "description": "Integer millimetres, > 0"
           },
+          "calibration": {
+            "description": "How an uploaded plan was scaled",
+            "type": "object",
+            "properties": {
+              "mmPerPx": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 1000,
+                "description": "Scale of the source drawing"
+              },
+              "source": {
+                "type": "string",
+                "enum": [
+                  "dimension_text",
+                  "user_line"
+                ]
+              },
+              "referenceMm": {
+                "description": "Known length used for a user-drawn line",
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "mmPerPx",
+              "source"
+            ],
+            "additionalProperties": false
+          },
           "walls": {
             "type": "array",
             "items": {
