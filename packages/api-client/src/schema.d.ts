@@ -1226,6 +1226,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/ai-jobs/room-photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload 1–6 photos of one room (one per wall, turning clockwise) to analyse */
+        post: operations["createRoomPhotos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ai-jobs/{id}/photos/{index}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A processed room photo (the pixels corner taps refer to) */
+        get: operations["getAiJobPhoto"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ai-jobs/{id}/accept-room": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a home from room photos: corner taps and one real measurement */
+        post: operations["acceptRoomPhotos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/ai-jobs/{id}": {
         parameters: {
             query?: never;
@@ -1271,6 +1322,60 @@ export interface paths {
         put?: never;
         /** Create a home from a calibrated plan recognition */
         post: operations["acceptPlanRecognition"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/my-items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My own items */
+        get: operations["listOwnItems"];
+        put?: never;
+        /** Add one of my own items */
+        post: operations["createOwnItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/my-items/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete one of my own items */
+        delete: operations["deleteOwnItem"];
+        options?: never;
+        head?: never;
+        /** Edit one of my own items */
+        patch: operations["updateOwnItem"];
+        trace?: never;
+    };
+    "/v1/my-items/{id}/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The item's photo (owner only) */
+        get: operations["getOwnItemPhoto"];
+        put?: never;
+        /** Set the item's photo (PNG, JPEG or WebP) */
+        post: operations["setOwnItemPhoto"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2274,6 +2379,28 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        AcceptRoomDto: {
+            /** @example Our bedroom */
+            name: string;
+            /** @enum {string} */
+            roomType: "living" | "bedroom" | "kids" | "kitchen" | "dining" | "bathroom" | "office" | "hallway" | "balcony" | "storage" | "laundry" | "outdoor" | "other";
+            /** @description Per photo: `photo` index (photo k shows wall k), floor corners tapped left to right (pixels of /v1/ai-jobs/{id}/photos/{photo}), optional `ceiling` {corner, point} */
+            taps: {
+                [key: string]: unknown;
+            }[];
+            /** @description {kind:"wall_length", mm, wall} or {kind:"ceiling_height", mm} */
+            measurement: {
+                [key: string]: unknown;
+            };
+            /** @description Style profile as confirmed or edited by the user */
+            style?: {
+                [key: string]: unknown;
+            };
+            /** @description Furniture to keep: {name, widthMm, depthMm, heightMm}; also saved to My items */
+            keepItems?: {
+                [key: string]: unknown;
+            }[];
+        };
         AcceptPlanDto: {
             /** @example Our apartment */
             name: string;
@@ -2290,6 +2417,60 @@ export interface components {
             ceilingHeight?: number;
             /** @description Recognised walls the user removed */
             excludeWallIds?: string[];
+        };
+        OwnItemDto: {
+            id: string;
+            /** @example Our old bed */
+            name: string;
+            /** @description mm */
+            widthMm: number;
+            /** @description mm */
+            depthMm: number;
+            /** @description mm */
+            heightMm: number;
+            /** @enum {string} */
+            placement: "floor" | "wall" | "ceiling" | "on_surface" | "outdoor";
+            /** @example #a0522d */
+            colour: string | null;
+            /** @description Path of the photo (owner only) */
+            photoUrl: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        CreateOwnItemDto: {
+            /** @example Our old bed */
+            name: string;
+            /**
+             * @description Width in mm
+             * @example 1600
+             */
+            widthMm: number;
+            /**
+             * @description Depth in mm
+             * @example 2050
+             */
+            depthMm: number;
+            /**
+             * @description Height in mm
+             * @example 450
+             */
+            heightMm: number;
+            /**
+             * @description floor when omitted
+             * @enum {string}
+             */
+            placement?: "floor" | "wall" | "ceiling" | "on_surface" | "outdoor";
+            /** @example #a0522d */
+            colour?: string;
+        };
+        UpdateOwnItemDto: {
+            name?: string;
+            widthMm?: number;
+            depthMm?: number;
+            heightMm?: number;
+            /** @enum {string} */
+            placement?: "floor" | "wall" | "ceiling" | "on_surface" | "outdoor";
+            colour?: string | null;
         };
     };
     responses: never;
@@ -5426,6 +5607,107 @@ export interface operations {
             };
         };
     };
+    createRoomPhotos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    photos: string[];
+                };
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiJobDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Per-user hourly AI job limit reached */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getAiJobPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                index: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    acceptRoomPhotos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptRoomDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     getAiJob: {
         parameters: {
             query?: never;
@@ -5503,6 +5785,187 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HomeDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listOwnItems: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnItemDto"][];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    createOwnItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateOwnItemDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnItemDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    deleteOwnItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    updateOwnItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateOwnItemDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnItemDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getOwnItemPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    setOwnItemPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    photo: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnItemDto"];
                 };
             };
             401: {

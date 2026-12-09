@@ -9,7 +9,7 @@ from typing import Annotated, Literal
 
 import anthropic
 import sentry_sdk
-from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
@@ -20,6 +20,14 @@ from .llm import ClaudePlanReader, NoReader, PlanReader
 from .models import RecognizedPlan
 from .pipeline import Progress, recognize
 from .raster import PlanImageError
+from .room_photos import (
+    MAX_PHOTOS,
+    ClaudeStyleReader,
+    NoStyleReader,
+    RoomPhotosResult,
+    StyleReader,
+    analyze,
+)
 
 log = logging.getLogger(__name__)
 
@@ -37,6 +45,33 @@ def get_reader(settings: Annotated[Settings, Depends(get_settings)]) -> PlanRead
         api_key=settings.anthropic_api_key.get_secret_value(), timeout=120.0, max_retries=2
     )
     return ClaudePlanReader(client, settings.vision_llm_model)
+
+
+def get_style_reader(settings: Annotated[Settings, Depends(get_settings)]) -> StyleReader:
+    if not settings.llm_available or settings.anthropic_api_key is None:
+        return NoStyleReader()
+    client = anthropic.Anthropic(
+        api_key=settings.anthropic_api_key.get_secret_value(), timeout=120.0, max_retries=2
+    )
+    return ClaudeStyleReader(client, settings.vision_llm_model)
+
+
+def _room_events(photos: list[bytes], reader: StyleReader) -> Iterator[bytes]:
+    try:
+        for event in analyze(photos, reader):
+            if isinstance(event, Progress):
+                line = {"type": "progress", "stage": event.stage, "progress": event.progress}
+            elif isinstance(event, RoomPhotosResult):
+                line = {"type": "result", "result": event.model_dump(by_alias=True)}
+            yield (json.dumps(line) + "\n").encode()
+    except PlanImageError as error:
+        yield (
+            json.dumps({"type": "error", "code": error.code, "message": str(error)}) + "\n"
+        ).encode()
+    except Exception:
+        log.exception("room photo analysis failed")
+        err = {"type": "error", "code": "ANALYSIS_FAILED", "message": "Analysis failed."}
+        yield (json.dumps(err) + "\n").encode()
 
 
 def _events(data: bytes, reader: PlanReader) -> Iterator[bytes]:
@@ -90,6 +125,23 @@ def create_app() -> FastAPI:
         if len(data) > settings.max_upload_bytes:
             raise HTTPException(413, {"code": "FILE_TOO_LARGE", "message": "File too large."})
         return StreamingResponse(_events(data, reader), media_type="application/x-ndjson")
+
+    @app.post("/internal/analyze-room-photos", tags=["internal"], dependencies=[ServiceAuth])
+    async def analyze_room_photos(
+        photos: Annotated[list[UploadFile], File()],
+        reader: Annotated[StyleReader, Depends(get_style_reader)],
+    ) -> StreamingResponse:
+        """Multipart `photos` (1–6 JPEG/PNG/WebP of one room). NDJSON: progress, then per-photo
+        cameras (with the processed image the user taps on) and an optional style profile."""
+        if not 1 <= len(photos) <= MAX_PHOTOS:
+            raise HTTPException(400, {"code": "PHOTO_COUNT", "message": "Send 1 to 6 photos."})
+        data: list[bytes] = []
+        for photo in photos:
+            body = await photo.read()
+            if len(body) > settings.max_upload_bytes:
+                raise HTTPException(413, {"code": "FILE_TOO_LARGE", "message": "Photo too large."})
+            data.append(body)
+        return StreamingResponse(_room_events(data, reader), media_type="application/x-ndjson")
 
     return app
 

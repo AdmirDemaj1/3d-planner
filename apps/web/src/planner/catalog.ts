@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 import { type Schemas, publicApi } from "@/lib/api";
-import type { VariantSize } from "./placement";
+import type { ItemRef, VariantSize } from "./placement";
 
 export type PlannerVariant = Schemas["PlannerVariantDto"];
 
@@ -51,8 +51,17 @@ export function rememberVariants(list: readonly PlannerVariant[]): void {
 }
 
 export function sizeOf(variants: Record<string, PlannerVariant>) {
-  return (variantId: string): VariantSize | undefined => {
-    const v = variants[variantId];
+  return (item: ItemRef): VariantSize | undefined => {
+    if (item.custom) {
+      const c = item.custom;
+      return {
+        widthMm: c.widthMm,
+        depthMm: c.depthMm,
+        heightMm: c.heightMm,
+        placement: (c.placement === "outdoor" ? "floor" : c.placement) as VariantSize["placement"],
+      };
+    }
+    const v = item.variantId ? variants[item.variantId] : undefined;
     return v
       ? {
           widthMm: v.widthMm,
@@ -62,4 +71,15 @@ export function sizeOf(variants: Record<string, PlannerVariant>) {
         }
       : undefined;
   };
+}
+
+/** Display name of a placed item: the product title, or the shopper's own name for it. */
+export function itemTitle(
+  item: ItemRef,
+  variants: Record<string, PlannerVariant>,
+  locale: string,
+): string {
+  if (item.custom) return item.custom.name;
+  const v = item.variantId ? variants[item.variantId] : undefined;
+  return v ? (locale === "ar" ? v.titleAr : v.titleEn) : "";
 }

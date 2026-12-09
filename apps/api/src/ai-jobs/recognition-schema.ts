@@ -100,3 +100,93 @@ export const recognizedPlanSchema = z.object({
 });
 
 export type RecognizedPlan = z.infer<typeof recognizedPlanSchema>;
+
+const short = z.string().min(1).max(40);
+
+/** Room photo analysis result (cameras per photo, optional style), as stored on the job. */
+export const roomPhotosSchema = z.object({
+  photos: z
+    .array(
+      z.object({
+        index: z.int().min(0).max(5),
+        width: z.int().positive().max(10_000),
+        height: z.int().positive().max(10_000),
+        f: z.number().positive().max(100_000).nullable(),
+        cx: z.number().finite().nullable(),
+        cy: z.number().finite().nullable(),
+        rWc: z.array(z.array(z.number().finite()).length(3)).length(3).nullable(),
+        confidence: z.number().min(0).max(1),
+        focalSource: z.string().max(32).nullable(),
+        error: z.string().max(64).nullable().optional(),
+      }),
+    )
+    .min(1)
+    .max(6),
+  style: z
+    .object({
+      summary: z.string().max(200),
+      styles: z.array(short).max(5),
+      colours: z.array(short).max(8),
+      materials: z.array(short).max(8),
+      existingItems: z.array(short).max(12),
+    })
+    .nullable(),
+  warnings: z.array(z.string().max(64)).max(50),
+  llm: z
+    .object({
+      model: z.string().max(64),
+      inputTokens: z.int().min(0),
+      outputTokens: z.int().min(0),
+      costUsd: z.number().min(0),
+    })
+    .nullable()
+    .optional(),
+});
+export type RoomPhotos = z.infer<typeof roomPhotosSchema>;
+
+const pixel = z.tuple([z.number().finite(), z.number().finite()]);
+
+/** What the user tapped and measured (validated here: nested bodies are not class-validated). */
+export const acceptRoomSchema = z.object({
+  taps: z
+    .array(
+      z.object({
+        photo: z.int().min(0).max(5),
+        floor: z.array(pixel).min(2).max(4),
+        ceiling: z
+          .object({ corner: z.int().min(0).max(3), point: pixel })
+          .nullable()
+          .optional(),
+      }),
+    )
+    .min(1)
+    .max(6),
+  measurement: z.discriminatedUnion("kind", [
+    z.object({
+      kind: z.literal("wall_length"),
+      mm: z.int().min(500).max(30_000),
+      wall: z.int().min(0).max(3),
+    }),
+    z.object({ kind: z.literal("ceiling_height"), mm: z.int().min(2000).max(6000) }),
+  ]),
+  style: z
+    .object({
+      summary: z.string().max(200).optional(),
+      styles: z.array(short).max(5).optional(),
+      colours: z.array(short).max(8).optional(),
+      materials: z.array(short).max(8).optional(),
+    })
+    .optional(),
+  keepItems: z
+    .array(
+      z.object({
+        name: z.string().trim().min(1).max(80),
+        widthMm: z.int().min(10).max(20_000),
+        depthMm: z.int().min(10).max(20_000),
+        heightMm: z.int().min(1).max(10_000),
+      }),
+    )
+    .max(20)
+    .optional(),
+});
+export type AcceptRoom = z.infer<typeof acceptRoomSchema>;

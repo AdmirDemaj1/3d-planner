@@ -39,7 +39,9 @@ export const ITEM_SNAP_MM = 60;
 /** Default bottom height of wall-mounted items (mirrors, shelves, curtains start lower/higher in UI). */
 export const WALL_ITEM_BOTTOM_MM = 1200;
 
-type Sizes = (variantId: string) => VariantSize | undefined;
+/** Size of a placed (or about to be placed) item: its catalog variant's, or its own. */
+export type ItemRef = Pick<PlacedItem, "variantId" | "custom">;
+type Sizes = (item: ItemRef) => VariantSize | undefined;
 
 function distToSegment(
   p: readonly [number, number],
@@ -108,7 +110,7 @@ function snapToItems(
   let bestZ = ITEM_SNAP_MM;
   for (const other of floor.items) {
     if (other.id === ignoreId || !axisAligned(other.rotY)) continue;
-    const s = sizes(other.variantId);
+    const s = sizes(other);
     if (!s || s.placement !== "floor") continue;
     const o = aabb(
       itemFootprint({ pos: other.pos, rotY: other.rotY, widthMm: s.widthMm, depthMm: s.depthMm }),
@@ -177,7 +179,7 @@ export function placeItem(
     let y = 0;
     for (const other of floor.items) {
       if (other.id === options.ignoreId) continue;
-      const s = sizes(other.variantId);
+      const s = sizes(other);
       if (!s || s.placement === "ceiling" || s.placement === "wall") continue;
       const fp = itemFootprint({
         pos: other.pos,
@@ -214,7 +216,7 @@ export function placeItem(
 /** Fit-check input for the items whose sizes are known. */
 export function fitItems(items: readonly PlacedItem[], sizes: Sizes): FitItem[] {
   return items.flatMap((i) => {
-    const s = sizes(i.variantId);
+    const s = sizes(i);
     return s
       ? [
           {

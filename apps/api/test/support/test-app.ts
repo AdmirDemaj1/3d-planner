@@ -98,6 +98,18 @@ export class FakeVisionClient extends VisionClient {
     for (const [stage, p] of next.progress ?? []) await onProgress(stage, p);
     return next.result;
   }
+  readonly receivedPhotos: { data: Buffer; mime: string }[][] = [];
+  async analyzeRoomPhotos(
+    photos: { data: Buffer; mime: string }[],
+    onProgress: (stage: string, progress: number) => Promise<void> | void,
+  ): Promise<Record<string, unknown>> {
+    this.receivedPhotos.push(photos);
+    const next = this.script.shift();
+    if (!next || next.kind === "down") throw new Error("connect ECONNREFUSED vision");
+    if (next.kind === "input-error") throw new VisionInputError(next.code, next.message);
+    for (const [stage, p] of next.progress ?? []) await onProgress(stage, p);
+    return next.result;
+  }
 }
 
 /** In-memory object storage. */

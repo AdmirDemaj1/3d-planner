@@ -19,6 +19,7 @@ import {
   WallFinishPicker,
   useSceneVariants,
 } from "./furnish-panels";
+import { OwnItemsPanel } from "./own-items-panel";
 
 // Konva touches `window`: load the canvas on the client only.
 const PlanCanvas = dynamic(() => import("./plan-canvas").then((m) => m.PlanCanvas), {
@@ -59,7 +60,7 @@ const TOOLS: { tool: Tool; key: string; icon: ReactNode }[] = [
   { tool: "measure", key: "m", icon: <Ruler aria-hidden className="size-4" /> },
 ];
 const VIEWS: ViewMode[] = ["2d", "split", "3d"];
-type Tab = "plan" | "products" | "summary";
+type Tab = "plan" | "products" | "mine" | "summary";
 
 /** Walls whose both ends are corners of the room: the room's own walls. */
 function roomWallIds(floor: Scene["floors"][number], polygon: [number, number][]): string[] {
@@ -605,7 +606,7 @@ export function PlanEditor({
           <div role="tablist" aria-label={t("panels")} className="flex border-b border-border">
             {(readOnly
               ? (["plan", "summary"] as Tab[])
-              : (["plan", "products", "summary"] as Tab[])
+              : (["plan", "products", "mine", "summary"] as Tab[])
             ).map((x) => (
               <button
                 key={x}
@@ -628,6 +629,8 @@ export function PlanEditor({
               </>
             ) : tab === "products" ? (
               <ProductPanel />
+            ) : tab === "mine" ? (
+              <OwnItemsPanel />
             ) : (
               <DesignSummary designId={designId} flush={flushNow} />
             )}

@@ -1,6 +1,7 @@
 "use client";
 
 import { polygonCentroid } from "@homecraft/geometry";
+import { type CustomItem, customItem } from "@homecraft/scene-schema";
 import { ensureVariants, sizeOf, useCatalog } from "./catalog";
 import { placeItem } from "./placement";
 import { planner, usePlanner } from "./store";
@@ -26,7 +27,7 @@ export async function addVariantAt(
 ): Promise<boolean> {
   await ensureVariants([variantId]);
   const variants = useCatalog.getState().variants;
-  const size = sizeOf(variants)(variantId);
+  const size = sizeOf(variants)({ variantId });
   if (!size) return false;
   const floor = usePlanner.getState().scene.floors[0]!;
   const placed = placeItem(size, point ?? defaultDropPoint(), floor, sizeOf(variants));
@@ -44,5 +45,40 @@ export async function addVariantAt(
   return changed;
 }
 
+/** Places one of the shopper's own items (true size, never sold), then selects it. */
+export function addCustomAt(custom: CustomItem, point?: readonly [number, number]): boolean {
+  const variants = useCatalog.getState().variants;
+  const size = sizeOf(variants)({ custom });
+  if (!size) return false;
+  const floor = usePlanner.getState().scene.floors[0]!;
+  const placed = placeItem(size, point ?? defaultDropPoint(), floor, sizeOf(variants));
+  const changed = planner.dispatch({
+    type: "addItem",
+    custom,
+    pos: placed.pos,
+    rotY: placed.rotY,
+    wallId: placed.wallId,
+  });
+  if (changed) {
+    const items = usePlanner.getState().scene.floors[0]!.items;
+    planner.select({ kind: "item", id: items[items.length - 1]!.id });
+  }
+  return changed;
+}
+
 /** MIME type used when dragging a product from the panel onto a view. */
 export const VARIANT_MIME = "application/x-homecraft-variant";
+
+/** MIME type used when dragging one of the shopper's own items (JSON CustomItem). */
+export const OWN_ITEM_MIME = "application/x-homecraft-own-item";
+
+/** Reads a dragged own item; anything malformed is ignored (drag data is untrusted). */
+export function parseOwnItem(raw: string): CustomItem | null {
+  if (!raw) return null;
+  try {
+    const parsed = customItem.safeParse(JSON.parse(raw));
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}

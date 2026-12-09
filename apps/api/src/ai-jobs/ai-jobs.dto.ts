@@ -4,6 +4,7 @@ import {
   ArrayMaxSize,
   IsArray,
   IsIn,
+  IsObject,
   IsInt,
   IsNumber,
   IsOptional,
@@ -107,4 +108,70 @@ export class AcceptPlanDto {
   @IsString({ each: true })
   @Length(1, 64, { each: true })
   excludeWallIds?: string[];
+}
+
+export const ROOM_TYPES = [
+  "living",
+  "bedroom",
+  "kids",
+  "kitchen",
+  "dining",
+  "bathroom",
+  "office",
+  "hallway",
+  "balcony",
+  "storage",
+  "laundry",
+  "outdoor",
+  "other",
+] as const;
+
+export class AcceptRoomDto {
+  @ApiProperty({ example: "Our bedroom" })
+  @Transform(trim)
+  @IsString()
+  @Length(1, 100)
+  name!: string;
+
+  @ApiProperty({ enum: ROOM_TYPES })
+  @IsIn(ROOM_TYPES)
+  roomType!: (typeof ROOM_TYPES)[number];
+
+  @ApiProperty({
+    description:
+      "Per photo: `photo` index (photo k shows wall k), floor corners tapped left to right " +
+      "(pixels of /v1/ai-jobs/{id}/photos/{photo}), optional `ceiling` {corner, point}",
+    type: "array",
+    items: { type: "object", additionalProperties: true },
+  })
+  @IsArray()
+  @ArrayMaxSize(6)
+  taps!: unknown[];
+
+  @ApiProperty({
+    description: '{kind:"wall_length", mm, wall} or {kind:"ceiling_height", mm}',
+    type: "object",
+    additionalProperties: true,
+  })
+  @IsObject()
+  measurement!: Record<string, unknown>;
+
+  @ApiPropertyOptional({
+    description: "Style profile as confirmed or edited by the user",
+    type: "object",
+    additionalProperties: true,
+  })
+  @IsOptional()
+  @IsObject()
+  style?: Record<string, unknown>;
+
+  @ApiPropertyOptional({
+    description: "Furniture to keep: {name, widthMm, depthMm, heightMm}; also saved to My items",
+    type: "array",
+    items: { type: "object", additionalProperties: true },
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  keepItems?: unknown[];
 }

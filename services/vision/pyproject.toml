@@ -9,9 +9,11 @@ dependencies = [
     "fastapi==0.165.2",
     "numpy==2.5.5",
     "opencv-python-headless==5.1.0.95",
+    "pillow==13.0.0",
     "pydantic==2.14.4",
     "pydantic-settings==2.16.4",
     "pypdfium2==5.15.2",
+    "python-multipart==0.0.34",
     "sentry-sdk[fastapi]==3.0.2",
     "shapely==2.2.0",
     "uvicorn[standard]==0.55.0",
@@ -48,6 +50,7 @@ ignore = ["S101", "RUF001", "RUF002", "RUF003"]  # × and ° are intended in tex
 "tests/**" = ["S105", "S106", "S311"]
 "evals/**" = ["S311"]
 "src/homecraft_vision/synthetic.py" = ["S311"]  # test data, not security
+"src/homecraft_vision/synthetic_room.py" = ["S311"]
 
 [tool.mypy]
 strict = true

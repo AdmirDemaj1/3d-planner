@@ -204,7 +204,7 @@ export function ItemProperties({ id }: { id: string }) {
   const locale = useLocale();
   const { scene, readOnly } = usePlanner();
   const item = scene.floors[0]!.items.find((i) => i.id === id);
-  const v = useCatalog((s) => (item ? s.variants[item.variantId] : undefined));
+  const v = useCatalog((s) => (item?.variantId ? s.variants[item.variantId] : undefined));
   const warnings = useFitWarnings().filter((w) => w.itemId === id);
   const [siblings, setSiblings] = useState<Schemas["PublicVariantDto"][]>([]);
   const [rot, setRot] = useState("");
@@ -222,28 +222,41 @@ export function ItemProperties({ id }: { id: string }) {
   }, [v?.slug]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!item) return null;
-  if (!v) return <Spinner label={t("loading")} />;
+  if (!v && !item.custom) return <Spinner label={t("loading")} />;
   const locked = !!item.locked;
   const rotate = (delta: number) =>
     planner.dispatch({ type: "rotateItem", id, rotY: item.rotY + delta });
 
   return (
     <section className="grid gap-3" data-testid="item-properties">
-      <div>
-        <h2 className="font-semibold">{locale === "ar" ? v.titleAr : v.titleEn}</h2>
-        <p className="text-sm text-muted-foreground" dir="ltr" data-testid="item-dimensions">
-          {formatLength(v.widthMm, "cm")} × {formatLength(v.depthMm, "cm")} ×{" "}
-          {formatLength(v.heightMm, "cm")}
-        </p>
-        <p className="text-sm">{formatPrice(v.priceMinor, v.currency, locale)}</p>
-        <Link
-          href={`/p/${v.slug}`}
-          className="text-xs text-primary hover:underline"
-          target="_blank"
-        >
-          {t("viewProduct")}
-        </Link>
-      </div>
+      {item.custom ? (
+        <div>
+          <h2 className="font-semibold">{item.custom.name}</h2>
+          <p className="text-sm text-muted-foreground" dir="ltr" data-testid="item-dimensions">
+            {formatLength(item.custom.widthMm, "cm")} × {formatLength(item.custom.depthMm, "cm")} ×{" "}
+            {formatLength(item.custom.heightMm, "cm")}
+          </p>
+          <Badge className="mt-1" data-testid="own-item-note">
+            {t("own.notForSale")}
+          </Badge>
+        </div>
+      ) : v ? (
+        <div>
+          <h2 className="font-semibold">{locale === "ar" ? v.titleAr : v.titleEn}</h2>
+          <p className="text-sm text-muted-foreground" dir="ltr" data-testid="item-dimensions">
+            {formatLength(v.widthMm, "cm")} × {formatLength(v.depthMm, "cm")} ×{" "}
+            {formatLength(v.heightMm, "cm")}
+          </p>
+          <p className="text-sm">{formatPrice(v.priceMinor, v.currency, locale)}</p>
+          <Link
+            href={`/p/${v.slug}`}
+            className="text-xs text-primary hover:underline"
+            target="_blank"
+          >
+            {t("viewProduct")}
+          </Link>
+        </div>
+      ) : null}
       {warnings.length ? (
         <Alert variant="warning" data-testid="item-warnings">
           <ul className="grid gap-1">
@@ -259,7 +272,7 @@ export function ItemProperties({ id }: { id: string }) {
             <Field id="item-variant" label={t("variant")}>
               <Select
                 id="item-variant"
-                value={item.variantId}
+                value={item.variantId ?? ""}
                 onChange={(e) =>
                   planner.dispatch({ type: "swapVariant", id, variantId: e.target.value })
                 }
@@ -419,14 +432,17 @@ export function DesignSummary({
 
   const lines = useMemo(() => {
     const counts = new Map<string, number>();
-    for (const i of scene.floors.flatMap((f) => f.items))
-      counts.set(i.variantId, (counts.get(i.variantId) ?? 0) + 1);
+    for (const i of scene.floors.flatMap((f) => f.items)) {
+      // Own items are never priced or sold.
+      if (i.variantId) counts.set(i.variantId, (counts.get(i.variantId) ?? 0) + 1);
+    }
     return [...counts.entries()].map(([variantId, quantity]) => ({
       variantId,
       quantity,
       v: variants[variantId],
     }));
   }, [scene, variants]);
+  const ownCount = scene.floors.flatMap((f) => f.items).filter((i) => i.custom).length;
   const total = lines.reduce((sum, l) => sum + (l.v ? l.v.priceMinor * l.quantity : 0), 0);
   const itemCount = lines.reduce((n, l) => n + l.quantity, 0);
   const short = lines.filter((l) => l.v && l.v.stock < l.quantity);
@@ -494,6 +510,11 @@ export function DesignSummary({
         <p className="text-sm text-muted-foreground" data-testid="design-item-count">
           {t("itemCount", { count: itemCount })}
         </p>
+        {ownCount ? (
+          <p className="text-sm text-muted-foreground" data-testid="design-own-count">
+            {t("own.inDesign", { count: ownCount })}
+          </p>
+        ) : null}
       </div>
       {lines.length ? (
         <ul className="grid gap-1 text-sm" data-testid="design-lines">

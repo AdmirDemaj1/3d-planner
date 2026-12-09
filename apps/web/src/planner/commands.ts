@@ -8,6 +8,7 @@ import {
   withWallLength,
 } from "@homecraft/geometry";
 import type {
+  CustomItem,
   DoorSwing,
   Floor,
   Opening,
@@ -52,7 +53,9 @@ export type Command =
   // --- furnishing (Sprint 7) ---
   | {
       type: "addItem";
-      variantId: string;
+      /** A catalog variant, or (exclusive) the shopper's own item. */
+      variantId?: string;
+      custom?: CustomItem;
       pos: [number, number, number];
       rotY: number;
       wallId?: string | null;
@@ -287,10 +290,11 @@ function applyToFloor(floor: Floor, cmd: Command): Floor {
         }),
       };
     case "addItem": {
+      if (!cmd.custom === !cmd.variantId) return floor; // exactly one is required
       const nextId = idAllocator(floor);
       const item: PlacedItem = {
         id: nextId("i"),
-        variantId: cmd.variantId,
+        ...(cmd.custom ? { custom: cmd.custom } : { variantId: cmd.variantId! }),
         pos: roundPos(cmd.pos),
         rotY: normalizeRotation(cmd.rotY),
         ...(cmd.wallId ? { wallId: cmd.wallId } : {}),
@@ -335,7 +339,11 @@ function applyToFloor(floor: Floor, cmd: Command): Floor {
       return updateItem(
         floor,
         cmd.id,
-        (item) => (item.variantId === cmd.variantId ? item : { ...item, variantId: cmd.variantId }),
+        // Own items have no variants to swap between.
+        (item) =>
+          item.custom || item.variantId === cmd.variantId
+            ? item
+            : { ...item, variantId: cmd.variantId },
         true,
       );
     case "setRoomFloor":

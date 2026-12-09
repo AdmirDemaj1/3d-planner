@@ -31,9 +31,20 @@ test.describe("Sprint 8: floor plan upload and recognition", () => {
     expect(await page.getByTestId("detected-wall").count()).toBeGreaterThanOrEqual(6);
     expect(await page.getByTestId("detected-opening").count()).toBeGreaterThanOrEqual(3);
 
-    // No dimension reader runs in this stack, so the plan is not calibrated: accepting is blocked.
-    await expect(page.getByTestId("calibration-required")).toBeVisible();
-    await expect(page.getByTestId("accept-plan")).toBeDisabled();
+    // With an Anthropic key, Claude reads the dimension text and proposes the scale; without one
+    // the plan is not calibrated and accepting is blocked. Both setups are valid.
+    const required = page.getByTestId("calibration-required");
+    const proposed = page.getByTestId("calibration-status");
+    await expect(required.or(proposed)).toBeVisible();
+    if (await required.isVisible()) {
+      await expect(page.getByTestId("accept-plan")).toBeDisabled();
+    } else {
+      await expect(proposed).toContainText("Read from");
+      // The automatic scale must give the right size: within 3 % of the true area.
+      const auto = area(await page.getByTestId("upload-total-area").textContent());
+      const real = (WIDTH_MM * DEPTH_MM) / 1e6;
+      expect(Math.abs(auto - real) / real).toBeLessThan(0.03);
+    }
 
     // Calibrate by hand: click both ends of the top exterior wall (its centreline is 14.60 m).
     const jobId = new URL(page.url()).searchParams.get("job")!;

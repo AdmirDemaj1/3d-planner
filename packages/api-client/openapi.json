@@ -4865,6 +4865,171 @@
         ]
       }
     },
+    "/v1/ai-jobs/room-photos": {
+      "post": {
+        "operationId": "createRoomPhotos",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "photos"
+                ],
+                "properties": {
+                  "photos": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "binary"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiJobDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Per-user hourly AI job limit reached"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Upload 1–6 photos of one room (one per wall, turning clockwise) to analyse",
+        "tags": [
+          "ai jobs"
+        ]
+      }
+    },
+    "/v1/ai-jobs/{id}/photos/{index}": {
+      "get": {
+        "operationId": "getAiJobPhoto",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "index",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A processed room photo (the pixels corner taps refer to)",
+        "tags": [
+          "ai jobs"
+        ]
+      }
+    },
+    "/v1/ai-jobs/{id}/accept-room": {
+      "post": {
+        "operationId": "acceptRoomPhotos",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptRoomDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HomeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a home from room photos: corner taps and one real measurement",
+        "tags": [
+          "ai jobs"
+        ]
+      }
+    },
     "/v1/ai-jobs/{id}": {
       "get": {
         "operationId": "getAiJob",
@@ -5003,6 +5168,286 @@
         "summary": "Create a home from a calibrated plan recognition",
         "tags": [
           "ai jobs"
+        ]
+      }
+    },
+    "/v1/my-items": {
+      "get": {
+        "operationId": "listOwnItems",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OwnItemDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My own items",
+        "tags": [
+          "my items"
+        ]
+      },
+      "post": {
+        "operationId": "createOwnItem",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOwnItemDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnItemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add one of my own items",
+        "tags": [
+          "my items"
+        ]
+      }
+    },
+    "/v1/my-items/{id}": {
+      "patch": {
+        "operationId": "updateOwnItem",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateOwnItemDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnItemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Edit one of my own items",
+        "tags": [
+          "my items"
+        ]
+      },
+      "delete": {
+        "operationId": "deleteOwnItem",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete one of my own items",
+        "tags": [
+          "my items"
+        ]
+      }
+    },
+    "/v1/my-items/{id}/photo": {
+      "post": {
+        "operationId": "setOwnItemPhoto",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "photo"
+                ],
+                "properties": {
+                  "photo": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnItemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Set the item's photo (PNG, JPEG or WebP)",
+        "tags": [
+          "my items"
+        ]
+      },
+      "get": {
+        "operationId": "getOwnItemPhoto",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The item's photo (owner only)",
+        "tags": [
+          "my items"
         ]
       }
     }
@@ -8407,6 +8852,65 @@
           "updatedAt"
         ]
       },
+      "AcceptRoomDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Our bedroom"
+          },
+          "roomType": {
+            "type": "string",
+            "enum": [
+              "living",
+              "bedroom",
+              "kids",
+              "kitchen",
+              "dining",
+              "bathroom",
+              "office",
+              "hallway",
+              "balcony",
+              "storage",
+              "laundry",
+              "outdoor",
+              "other"
+            ]
+          },
+          "taps": {
+            "type": "array",
+            "description": "Per photo: `photo` index (photo k shows wall k), floor corners tapped left to right (pixels of /v1/ai-jobs/{id}/photos/{photo}), optional `ceiling` {corner, point}",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "measurement": {
+            "type": "object",
+            "description": "{kind:\"wall_length\", mm, wall} or {kind:\"ceiling_height\", mm}",
+            "additionalProperties": true
+          },
+          "style": {
+            "type": "object",
+            "description": "Style profile as confirmed or edited by the user",
+            "additionalProperties": true
+          },
+          "keepItems": {
+            "type": "array",
+            "description": "Furniture to keep: {name, widthMm, depthMm, heightMm}; also saved to My items",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          }
+        },
+        "required": [
+          "name",
+          "roomType",
+          "taps",
+          "measurement"
+        ]
+      },
       "AcceptPlanDto": {
         "type": "object",
         "properties": {
@@ -8447,6 +8951,141 @@
           "mmPerPx",
           "calibrationSource"
         ]
+      },
+      "OwnItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "example": "Our old bed"
+          },
+          "widthMm": {
+            "type": "number",
+            "description": "mm"
+          },
+          "depthMm": {
+            "type": "number",
+            "description": "mm"
+          },
+          "heightMm": {
+            "type": "number",
+            "description": "mm"
+          },
+          "placement": {
+            "type": "string",
+            "enum": [
+              "floor",
+              "wall",
+              "ceiling",
+              "on_surface",
+              "outdoor"
+            ]
+          },
+          "colour": {
+            "type": "string",
+            "nullable": true,
+            "example": "#a0522d"
+          },
+          "photoUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "Path of the photo (owner only)"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "widthMm",
+          "depthMm",
+          "heightMm",
+          "placement",
+          "colour",
+          "photoUrl",
+          "createdAt"
+        ]
+      },
+      "CreateOwnItemDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Our old bed"
+          },
+          "widthMm": {
+            "type": "number",
+            "description": "Width in mm",
+            "example": 1600
+          },
+          "depthMm": {
+            "type": "number",
+            "description": "Depth in mm",
+            "example": 2050
+          },
+          "heightMm": {
+            "type": "number",
+            "description": "Height in mm",
+            "example": 450
+          },
+          "placement": {
+            "type": "string",
+            "enum": [
+              "floor",
+              "wall",
+              "ceiling",
+              "on_surface",
+              "outdoor"
+            ],
+            "description": "floor when omitted"
+          },
+          "colour": {
+            "type": "string",
+            "example": "#a0522d"
+          }
+        },
+        "required": [
+          "name",
+          "widthMm",
+          "depthMm",
+          "heightMm"
+        ]
+      },
+      "UpdateOwnItemDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "widthMm": {
+            "type": "number"
+          },
+          "depthMm": {
+            "type": "number"
+          },
+          "heightMm": {
+            "type": "number"
+          },
+          "placement": {
+            "type": "string",
+            "enum": [
+              "floor",
+              "wall",
+              "ceiling",
+              "on_surface",
+              "outdoor"
+            ]
+          },
+          "colour": {
+            "type": "string",
+            "nullable": true
+          }
+        }
       }
     }
   }

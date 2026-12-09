@@ -1,0 +1,17 @@
+{
+  "rooms": 40,
+  "calibrated_by_wall": {
+    "rooms": 40,
+    "median_error": 0.0039,
+    "max_error": 0.0609,
+    "within_5pct": 0.975
+  },
+  "calibrated_by_ceiling": {
+    "rooms": 40,
+    "median_error": 0.0064,
+    "max_error": 0.0526,
+    "within_5pct": 0.975
+  },
+  "focal_length_error_median": 0.001,
+  "failures": []
+}

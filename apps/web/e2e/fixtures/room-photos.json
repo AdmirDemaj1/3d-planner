@@ -1,0 +1,65 @@
+{
+  "room": {
+    "widthMm": 5859,
+    "depthMm": 6791,
+    "ceilingMm": 2528
+  },
+  "photos": [
+    {
+      "file": "room-wall-0.jpg",
+      "wall": 0,
+      "width": 1200,
+      "height": 900,
+      "floor": [
+        [348.8, 479.9],
+        [900.1, 456.1]
+      ],
+      "ceiling": {
+        "corner": 0,
+        "point": [332.9, 180.2]
+      }
+    },
+    {
+      "file": "room-wall-1.jpg",
+      "wall": 1,
+      "width": 1200,
+      "height": 900,
+      "floor": [
+        [283.7, 467.9],
+        [868.9, 413.9]
+      ],
+      "ceiling": {
+        "corner": 0,
+        "point": [240.6, 137.0]
+      }
+    },
+    {
+      "file": "room-wall-2.jpg",
+      "wall": 2,
+      "width": 1200,
+      "height": 900,
+      "floor": [
+        [250.3, 400.8],
+        [888.0, 354.5]
+      ],
+      "ceiling": {
+        "corner": 0,
+        "point": [199.9, 25.4]
+      }
+    },
+    {
+      "file": "room-wall-3.jpg",
+      "wall": 3,
+      "width": 1200,
+      "height": 900,
+      "floor": [
+        [120.1, 368.7],
+        [884.4, 293.0]
+      ],
+      "ceiling": {
+        "corner": 1,
+        "point": [935.8, 12.5]
+      }
+    }
+  ]
+}

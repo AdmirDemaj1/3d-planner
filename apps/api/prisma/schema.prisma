@@ -73,6 +73,7 @@ model User {
   vendorMembership    VendorMember?
   homes               Home[]
   aiJobs              AiJob[]
+  ownItems            OwnItem[]
 
   @@map("users")
 }
@@ -626,6 +627,9 @@ model AiJob {
   inputMime       String?     @map("input_mime")
   /// Object storage key of an output image (e.g. the processed plan the result refers to).
   outputKey       String?     @map("output_key")
+  /// Several inputs/outputs (e.g. room photos), in order.
+  inputKeys       String[]    @default([]) @map("input_keys")
+  outputKeys      String[]    @default([]) @map("output_keys")
   result          Json?
   errorCode       String?     @map("error_code")
   errorMessage    String?     @map("error_message")
@@ -645,4 +649,29 @@ model AiJob {
 
   @@index([userId, createdAt])
   @@map("ai_jobs")
+}
+
+// -----------------------------------------------------------------------------
+// Shoppers' own items (2026-12-09): furniture they already have, private, never sold
+// -----------------------------------------------------------------------------
+
+model OwnItem {
+  id        String        @id @default(uuid(7))
+  ownerId   String        @map("owner_id")
+  name      String
+  widthMm   Int           @map("width_mm")
+  depthMm   Int           @map("depth_mm")
+  heightMm  Int           @map("height_mm")
+  placement PlacementRule @default(floor)
+  /// #rrggbb used to draw the block
+  colour    String?
+  /// Private object storage key of an optional photo
+  photoKey  String?       @map("photo_key")
+  createdAt DateTime      @default(now()) @map("created_at")
+  updatedAt DateTime      @updatedAt @map("updated_at")
+
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId, createdAt])
+  @@map("own_items")
 }

@@ -8,7 +8,13 @@ import { useTranslations } from "next-intl";
 import { Component, type ReactNode, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { API_URL } from "@/lib/api";
-import { VARIANT_MIME, addVariantAt } from "@/planner/actions";
+import {
+  OWN_ITEM_MIME,
+  VARIANT_MIME,
+  addCustomAt,
+  addVariantAt,
+  parseOwnItem,
+} from "@/planner/actions";
 import { type PlannerVariant, sizeOf, useCatalog } from "@/planner/catalog";
 import { floorColour, wallColour } from "@/planner/materials";
 import { placeItem } from "@/planner/placement";
@@ -170,19 +176,44 @@ function Model({ url }: { url: string }) {
   return <primitive object={clone} />;
 }
 
-function Box({
-  v,
-  opacity = 1,
-}: {
-  v: Pick<PlannerVariant, "widthMm" | "depthMm" | "heightMm">;
-  opacity?: number;
-}) {
+function Box({ v, opacity = 1 }: { v: Renderable; opacity?: number }) {
   return (
     <mesh position={[0, mmToM(v.heightMm) / 2, 0]} castShadow>
       <boxGeometry args={[mmToM(v.widthMm), mmToM(v.heightMm), mmToM(v.depthMm)]} />
-      <meshStandardMaterial color="#cfc8bd" transparent={opacity < 1} opacity={opacity} />
+      <meshStandardMaterial
+        color={v.colour ?? "#cfc8bd"}
+        transparent={opacity < 1}
+        opacity={opacity}
+      />
     </mesh>
   );
+}
+
+/** What the 3D view needs to draw an item: its size, model (catalog items) and colour. */
+interface Renderable {
+  widthMm: number;
+  depthMm: number;
+  heightMm: number;
+  modelUrls: string[];
+  colour?: string | undefined;
+}
+
+/** Catalog items use their variant; the shopper's own items are boxes at their exact size. */
+function renderable(item: PlacedItem, variants: Record<string, PlannerVariant>): Renderable | null {
+  if (item.custom) {
+    const c = item.custom;
+    return {
+      widthMm: c.widthMm,
+      depthMm: c.depthMm,
+      heightMm: c.heightMm,
+      modelUrls: [],
+      colour: c.colour ?? "#b9a88f",
+    };
+  }
+  const v = item.variantId ? variants[item.variantId] : undefined;
+  return v
+    ? { widthMm: v.widthMm, depthMm: v.depthMm, heightMm: v.heightMm, modelUrls: v.modelUrls }
+    : null;
 }
 
 class Fallback extends Component<
@@ -199,7 +230,7 @@ class Fallback extends Component<
 }
 
 /** Model with levels of detail (LOD0 near, LOD2 far); a box at the exact size until it loads. */
-function ItemModel({ v }: { v: PlannerVariant }) {
+function ItemModel({ v }: { v: Renderable }) {
   const box = <Box v={v} />;
   if (v.modelUrls.length === 0) return box;
   const urls = v.modelUrls.map((u) => `${API_URL}${u}`);
@@ -220,7 +251,7 @@ function ItemModel({ v }: { v: PlannerVariant }) {
   );
 }
 
-function SelectionBox({ v }: { v: PlannerVariant }) {
+function SelectionBox({ v }: { v: Renderable }) {
   const geo = useMemo(
     () =>
       new THREE.EdgesGeometry(
@@ -246,7 +277,7 @@ function Item({
   onDown,
 }: {
   item: PlacedItem;
-  v: PlannerVariant;
+  v: Renderable;
   selected: boolean;
   onDown: (e: ThreeEvent<PointerEvent>, item: PlacedItem) => void;
 }) {
@@ -333,7 +364,7 @@ export function Plan3D() {
   const corners = useMemo(() => {
     const out: Vec3[] = [];
     for (const i of floor.items) {
-      const s = sizes(i.variantId);
+      const s = sizes(i);
       if (!s) continue;
       for (const [x, z] of itemFootprint({
         pos: i.pos,
@@ -367,7 +398,7 @@ export function Plan3D() {
   const onGroundMove = (e: ThreeEvent<PointerEvent>) => {
     if (!drag) return;
     const item = floor.items.find((i) => i.id === drag.id);
-    const size = item ? sizes(item.variantId) : undefined;
+    const size = item ? sizes(item) : undefined;
     if (!item || !size) return;
     const centre: [number, number] = [
       mToMm(e.point.x) + drag.offset[0],
@@ -420,14 +451,21 @@ export function Plan3D() {
       className="relative h-full w-full bg-[#e9e6e0]"
       data-testid="plan-3d"
       onDragOver={(e) => {
-        if (!readOnly && e.dataTransfer.types.includes(VARIANT_MIME)) e.preventDefault();
+        const types = e.dataTransfer.types;
+        if (!readOnly && (types.includes(VARIANT_MIME) || types.includes(OWN_ITEM_MIME)))
+          e.preventDefault();
       }}
       onDrop={(e) => {
         // Dropping onto the 3D view adds the item at the plan's default point (room centre).
+        if (readOnly) return;
         const variantId = e.dataTransfer.getData(VARIANT_MIME);
-        if (variantId && !readOnly) {
+        const own = parseOwnItem(e.dataTransfer.getData(OWN_ITEM_MIME));
+        if (variantId) {
           e.preventDefault();
           void addVariantAt(variantId);
+        } else if (own) {
+          e.preventDefault();
+          addCustomAt(own);
         }
       }}
     >
@@ -466,7 +504,7 @@ export function Plan3D() {
           ))}
           <Walls floor={floor} pieces={pieces} centre={[mToMm(bounds.cx), mToMm(bounds.cz)]} />
           {floor.items.map((item) => {
-            const v = variants[item.variantId];
+            const v = renderable(item, variants);
             if (!v) return null;
             const shown =
               drag && drag.id === item.id ? { ...item, pos: drag.pos, rotY: drag.rotY } : item;

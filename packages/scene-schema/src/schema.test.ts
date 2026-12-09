@@ -142,3 +142,38 @@ describe("JSON Schema export", () => {
     expect(JSON.stringify(js)).toContain('"ceilingHeight"');
   });
 });
+
+describe("own items (custom)", () => {
+  const base = () => structuredClone(example) as { floors: { items: unknown[] }[] };
+  const custom = {
+    name: "My old bed",
+    widthMm: 1600,
+    depthMm: 2050,
+    heightMm: 450,
+    placement: "floor",
+  };
+
+  it("accepts a shopper's own item instead of a catalog variant", () => {
+    const s = base();
+    s.floors[0]!.items.push({
+      id: "own1",
+      custom: { ...custom, colour: "#a0522d" },
+      pos: [500, 0, 500],
+      rotY: 0,
+    });
+    expect(scene.safeParse(s).success).toBe(true);
+  });
+
+  it("needs exactly one of variantId or custom, with a valid size", () => {
+    for (const item of [
+      { id: "x", pos: [0, 0, 0], rotY: 0 },
+      { id: "x", variantId: "v1", custom, pos: [0, 0, 0], rotY: 0 },
+      { id: "x", custom: { ...custom, widthMm: 0 }, pos: [0, 0, 0], rotY: 0 },
+      { id: "x", custom: { ...custom, colour: "red" }, pos: [0, 0, 0], rotY: 0 },
+    ]) {
+      const s = base();
+      s.floors[0]!.items.push(item);
+      expect(scene.safeParse(s).success).toBe(false);
+    }
+  });
+});

@@ -3,6 +3,7 @@ import { ConfigModule } from "@nestjs/config";
 import { SentryModule } from "@sentry/nestjs/setup";
 import { AiModule } from "./ai/ai.module.js";
 import { AiJobsModule } from "./ai-jobs/ai-jobs.module.js";
+import { OwnItemsModule } from "./own-items/own-items.module.js";
 import { AuditModule } from "./audit/audit.module.js";
 import { AuthModule } from "./auth/auth.module.js";
 import { CartModule } from "./cart/cart.module.js";
@@ -47,6 +48,7 @@ import { VendorsModule } from "./vendors/vendors.module.js";
     OrdersModule,
     HomesModule,
     AiJobsModule,
+    OwnItemsModule,
   ],
 })
 export class AppModule {}

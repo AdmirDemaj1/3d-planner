@@ -30,6 +30,13 @@ export abstract class VisionClient {
     onProgress: (stage: string, progress: number) => Promise<void> | void,
     signal: AbortSignal,
   ): Promise<Record<string, unknown>>;
+
+  /** Room photos (in wall order) → per-photo cameras and a style profile. Same error rules. */
+  abstract analyzeRoomPhotos(
+    photos: { data: Buffer; mime: string }[],
+    onProgress: (stage: string, progress: number) => Promise<void> | void,
+    signal: AbortSignal,
+  ): Promise<Record<string, unknown>>;
 }
 
 @Injectable()
@@ -58,6 +65,27 @@ export class HttpVisionClient extends VisionClient {
       signal,
     });
     if (res.status === 413) throw new VisionInputError("FILE_TOO_LARGE", "The file is too large.");
+    if (!res.ok || !res.body) throw new Error(`Vision service responded ${res.status}`);
+    return readStream(res.body, onProgress);
+  }
+
+  async analyzeRoomPhotos(
+    photos: { data: Buffer; mime: string }[],
+    onProgress: (stage: string, progress: number) => Promise<void> | void,
+    signal: AbortSignal,
+  ): Promise<Record<string, unknown>> {
+    const form = new FormData();
+    photos.forEach((p, i) =>
+      form.append("photos", new Blob([new Uint8Array(p.data)], { type: p.mime }), `photo-${i}`),
+    );
+    const res = await fetch(`${this.baseUrl}/internal/analyze-room-photos`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${this.token}` },
+      body: form,
+      signal,
+    });
+    if (res.status === 413) throw new VisionInputError("FILE_TOO_LARGE", "A photo is too large.");
+    if (res.status === 400) throw new VisionInputError("PHOTO_COUNT", "Send 1 to 6 photos.");
     if (!res.ok || !res.body) throw new Error(`Vision service responded ${res.status}`);
     return readStream(res.body, onProgress);
   }

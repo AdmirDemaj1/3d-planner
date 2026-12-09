@@ -155,7 +155,8 @@
     "tabs": {
       "plan": "Plan",
       "products": "Products",
-      "summary": "Summary"
+      "summary": "Summary",
+      "mine": "My items"
     },
     "searchProducts": "Search products",
     "category": "Category",
@@ -311,6 +312,119 @@
       "accept": "Create home and edit",
       "creating": "Creating…",
       "acceptHint": "Nothing is saved until you press this. You can change every wall afterwards."
+    },
+    "own": {
+      "intro": "Furniture you already have: add it at its real size so new pieces are planned around it. Only you can see these items, and they are never sold.",
+      "add": "Add an item I own",
+      "name": "Name",
+      "namePlaceholder": "e.g. Our bed",
+      "width": "Width (cm)",
+      "depth": "Depth (cm)",
+      "height": "Height (cm)",
+      "placement": "Placement",
+      "placements": {
+        "floor": "On the floor",
+        "wall": "On a wall",
+        "ceiling": "From the ceiling",
+        "on_surface": "On a surface"
+      },
+      "colour": "Colour",
+      "saveAndPlace": "Save and place",
+      "cancel": "Cancel",
+      "loading": "Loading…",
+      "empty": "You have not added any items yet.",
+      "photo": "Add a photo",
+      "place": "Place",
+      "delete": "Delete",
+      "confirmDelete": "Delete \"{name}\" from your items? Designs that use it keep their copy.",
+      "privacy": "Your items are private to your account.",
+      "notForSale": "Your own item: not for sale",
+      "inDesign": "{count, plural, one {# of your own items} other {# of your own items}} in this design (not included in the total).",
+      "errors": {
+        "size": "Give the item a name and its width, depth and height in cm.",
+        "limit": "You can keep up to 200 items.",
+        "photo": "Use a PNG, JPEG or WebP photo up to 10 MB."
+      }
+    },
+    "photos": {
+      "title": "Start from photos of a room",
+      "entryHint": "Photograph each wall: we work out the room's size",
+      "back": "← My homes",
+      "guide": {
+        "title": "How to take the photos",
+        "corner": "Stand in a corner of the room.",
+        "corners": "Photograph the wall opposite you so that both of its floor corners are in the picture.",
+        "turn": "Move to the next corner, turning to your right, and photograph the next wall. One photo per wall, in order.",
+        "height": "Hold the phone at the same height (about chest height) for every photo. If you can, include a top corner where the walls meet the ceiling.",
+        "wide": "If a long wall does not fit, use the 0.5× wide lens."
+      },
+      "choose": "Add photos (up to 6)",
+      "formats": "JPEG, PNG or WebP, up to 15 MB each",
+      "wallN": "Wall {n}",
+      "removePhoto": "Remove photo {n}",
+      "uploading": "Uploading…",
+      "analyse": "{count, plural, =0 {Add photos first} one {Analyse # photo} other {Analyse # photos}}",
+      "analysing": "Analysing your photos…",
+      "failed": "The photos could not be analysed. Try again with sharper photos.",
+      "tryAgain": "Try again",
+      "errors": {
+        "tooLarge": "Each photo must be at most 15 MB.",
+        "type": "Upload JPEG, PNG or WebP photos of one room.",
+        "rateLimited": "You have started many uploads this hour. Try again later.",
+        "generic": "Something went wrong. Try again.",
+        "notFound": "This upload was not found.",
+        "alreadyAccepted": "This room was already turned into a home."
+      },
+      "tapIntro": "In each photo, tap the floor corners of the wall from left to right. Then, if you can see it, tap a ceiling corner above one of them.",
+      "unusable": "Retake this photo: not enough straight edges",
+      "lowConfidence": "Hard to read: retake if you can",
+      "floorCorners": "Floor corners",
+      "ceilingCorner": "Ceiling corner",
+      "undoTap": "Undo last tap",
+      "photoAlt": "Photo of wall {n}",
+      "floorHint": "Tap where the walls meet the floor, left to right (up to 4).",
+      "ceilingHint": "Tap where the walls meet the ceiling, above a floor corner.",
+      "measurementTitle": "One real measurement",
+      "measurementHint": "Measure one wall (or the ceiling height) with a tape measure: this sets the scale.",
+      "measure": "I measured",
+      "wallLength": "Length of wall {n}",
+      "ceilingHeight": "Ceiling height",
+      "lengthCm": "Length (cm)",
+      "previewTitle": "Your room",
+      "previewEmpty": "Tap the corners and enter a measurement to see the room.",
+      "ceilingIs": "Ceiling height {height}",
+      "ceilingDefault": "Ceiling height not measured: 2.70 m is used (you can change it in the editor).",
+      "warnings": {
+        "photo_ignored": "One photo was hard to read and was not used.",
+        "low_confidence_photo": "Some photos are hard to read; retaking them gives a better result.",
+        "walls_disagree": "Your photos disagree a little about the wall lengths: check the corners you tapped.",
+        "assumed_equal_camera_height": "No ceiling corner tapped: the photos are assumed to be taken at the same height."
+      },
+      "reconstructErrors": {
+        "WALLS_MISSING": "Tap the floor corners in at least one photo of a long wall and one of a short wall.",
+        "CORNER_ABOVE_HORIZON": "One of the floor taps is not on the floor. Undo it and tap again.",
+        "CEILING_NOT_MARKED": "Tap a ceiling corner to use the ceiling height.",
+        "UNKNOWN": "The room could not be worked out. Check your taps."
+      },
+      "styleTitle": "Style of the room",
+      "styleRead": "Read from your photos: change anything that is not right.",
+      "styleManual": "Describe the room's style: it helps us suggest matching furniture.",
+      "styleSummary": "In a few words",
+      "styles": "Styles",
+      "colours": "Colours",
+      "materials": "Materials",
+      "keepTitle": "Furniture to keep",
+      "keepHint": "Add the furniture you are keeping, with its size in cm. It is placed in the room and saved to My items.",
+      "keepName": "Name",
+      "keep": {
+        "width": "W",
+        "depth": "D",
+        "height": "H"
+      },
+      "removeKeep": "Remove",
+      "addKeep": "Add a piece of furniture",
+      "accept": "Create room and edit",
+      "creating": "Creating…"
     }
   },
   "vendor": {

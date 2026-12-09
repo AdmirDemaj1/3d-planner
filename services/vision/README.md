@@ -24,6 +24,19 @@ Pipeline (see [ADR 0013](../../docs/adr/0013-plan-recognition.md)):
    propose the scale (mm per px) with a confidence. Without `ANTHROPIC_API_KEY` this step is
    skipped and the user calibrates by hand.
 
+## Room from photos (Sprint 9)
+
+`POST /internal/analyze-room-photos` takes multipart `photos` (1–6 of one room, one per wall,
+taken turning clockwise). For each photo it returns the camera (focal length and orientation, from
+vanishing points), with a confidence and the processed image. It also returns an optional style
+profile written by Claude.
+
+The room itself is built when the user taps corners and gives one measurement, using
+`room_geometry.py`, which is mirrored in `packages/geometry/photo-room.ts`. See
+[ADR 0014](../../docs/adr/0014-room-photos-and-own-items.md).
+
+    uv run python evals/room_photos.py   # 40 rendered rooms; target ≥ 90 % within ±5 %
+
 ## Development
 
     uv sync

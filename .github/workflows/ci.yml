@@ -80,6 +80,9 @@ jobs:
       - if: matrix.service == 'vision'
         name: Plan recognition evaluation (wall recall ≥ 0.85)
         run: uv run python evals/plan_recognition.py --out evals/results/ci.json
+      - if: matrix.service == 'vision'
+        name: Room-from-photos evaluation (≥ 90 % of rooms within ±5 %)
+        run: uv run python evals/room_photos.py --rooms 15 --out evals/results/ci-rooms.json
 
   images:
     name: Docker images build and stack boots

@@ -329,6 +329,8 @@ export class HomesService implements OnApplicationBootstrap {
     const scene = design.scene as unknown as Scene;
     const counts = new Map<string, number>();
     for (const item of scene.floors.flatMap((f) => f.items)) {
+      // Shoppers' own items are never priced or sold.
+      if (!item.variantId) continue;
       counts.set(item.variantId, (counts.get(item.variantId) ?? 0) + 1);
     }
     const variants = await this.prisma.productVariant.findMany({

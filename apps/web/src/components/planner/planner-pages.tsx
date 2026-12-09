@@ -139,6 +139,16 @@ function NewHome({ onCancel }: { onCancel: () => void }) {
             <span className="text-sm text-muted-foreground">{t("upload.entryHint")}</span>
           </span>
         </Link>
+        <Link
+          href="/planner/photos"
+          className="flex max-w-sm items-center gap-3 rounded-lg border border-dashed border-border p-4 hover:border-primary"
+          data-testid="room-photos-link"
+        >
+          <span className="grid">
+            <span className="font-medium">{t("photos.title")}</span>
+            <span className="text-sm text-muted-foreground">{t("photos.entryHint")}</span>
+          </span>
+        </Link>
         <SampleGallery selected={sample} onSelect={setSample} />
       </div>
       {failure ? <Alert variant="error">{errorMessage(failure)}</Alert> : null}

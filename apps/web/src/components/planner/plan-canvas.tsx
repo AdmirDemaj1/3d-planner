@@ -22,11 +22,17 @@ import {
 } from "@homecraft/geometry";
 import type { Floor, Opening, Wall } from "@homecraft/scene-schema";
 import type Konva from "konva";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Circle, Group, Layer, Line, Rect, Stage, Text } from "react-konva";
-import { VARIANT_MIME, addVariantAt } from "@/planner/actions";
-import { sizeOf, useCatalog } from "@/planner/catalog";
+import {
+  OWN_ITEM_MIME,
+  VARIANT_MIME,
+  addCustomAt,
+  addVariantAt,
+  parseOwnItem,
+} from "@/planner/actions";
+import { itemTitle, sizeOf, useCatalog } from "@/planner/catalog";
 import { type Pt, vertices } from "@/planner/commands";
 import { fitItems, placeItem } from "@/planner/placement";
 import { planner, usePlanner } from "@/planner/store";
@@ -105,6 +111,7 @@ function sceneBounds(
 
 export function PlanCanvas() {
   const t = useTranslations("planner");
+  const locale = useLocale();
   const { scene, tool, selection, unit, wallThickness, readOnly } = usePlanner();
   const variants = useCatalog((s) => s.variants);
   const sizes = useMemo(() => sizeOf(variants), [variants]);
@@ -234,7 +241,7 @@ export function PlanCanvas() {
   const itemAt = useCallback(
     (p: Pt) => {
       const candidates = [...shownItems].reverse().filter((i) => {
-        const s = sizes(i.variantId);
+        const s = sizes(i);
         return (
           s &&
           pointInPolygon(
@@ -243,9 +250,7 @@ export function PlanCanvas() {
           )
         );
       });
-      return (
-        candidates.find((i) => (sizes(i.variantId)?.heightMm ?? 0) > 30) ?? candidates[0] ?? null
-      );
+      return candidates.find((i) => (sizes(i)?.heightMm ?? 0) > 30) ?? candidates[0] ?? null;
     },
     [shownItems, sizes],
   );
@@ -254,7 +259,7 @@ export function PlanCanvas() {
   const measureTargets = useMemo(() => {
     const pts: Pt[] = [...verts];
     for (const i of shownItems) {
-      const s = sizes(i.variantId);
+      const s = sizes(i);
       if (s)
         pts.push(
           ...itemFootprint({ pos: i.pos, rotY: i.rotY, widthMm: s.widthMm, depthMm: s.depthMm }),
@@ -423,7 +428,7 @@ export function PlanCanvas() {
     }
     if (dragItem) {
       const item = floor?.items.find((i) => i.id === dragItem.id);
-      const size = item ? sizes(item.variantId) : undefined;
+      const size = item ? sizes(item) : undefined;
       if (item && size && floor) {
         const centre: Pt = [raw[0] + dragItem.offset[0], raw[1] + dragItem.offset[1]];
         const placed = placeItem(size, centre, floor, sizes, {
@@ -583,14 +588,19 @@ export function PlanCanvas() {
       tabIndex={0}
       role="application"
       onDragOver={(e) => {
-        if (!readOnly && e.dataTransfer.types.includes(VARIANT_MIME)) e.preventDefault();
+        const types = e.dataTransfer.types;
+        if (!readOnly && (types.includes(VARIANT_MIME) || types.includes(OWN_ITEM_MIME)))
+          e.preventDefault();
       }}
       onDrop={(e) => {
         const variantId = e.dataTransfer.getData(VARIANT_MIME);
+        const own = parseOwnItem(e.dataTransfer.getData(OWN_ITEM_MIME));
         const rect = containerRef.current?.getBoundingClientRect();
-        if (!variantId || !rect || readOnly) return;
+        if ((!variantId && !own) || !rect || readOnly) return;
         e.preventDefault();
-        void addVariantAt(variantId, toWorld(e.clientX - rect.left, e.clientY - rect.top));
+        const at = toWorld(e.clientX - rect.left, e.clientY - rect.top);
+        if (variantId) void addVariantAt(variantId, at);
+        else if (own) addCustomAt(own, at);
       }}
       aria-label={t("canvasLabel")}
       style={{
@@ -716,14 +726,14 @@ export function PlanCanvas() {
           })}
           {[...shownItems]
             .sort((a, b) =>
-              (sizes(a.variantId)?.heightMm ?? 0) <= 30
+              (sizes(a)?.heightMm ?? 0) <= 30
                 ? -1
-                : (sizes(b.variantId)?.heightMm ?? 0) <= 30
+                : (sizes(b)?.heightMm ?? 0) <= 30
                   ? 1
                   : a.pos[1] - b.pos[1],
             )
             .map((item) => {
-              const s = sizes(item.variantId);
+              const s = sizes(item);
               if (!s) return null;
               const fp = itemFootprint({
                 pos: item.pos,
@@ -733,7 +743,7 @@ export function PlanCanvas() {
               });
               const selected = selection?.kind === "item" && selection.id === item.id;
               const warn = warned.has(item.id);
-              const title = variants[item.variantId]?.titleEn ?? "";
+              const title = itemTitle(item, variants, locale);
               const isRug = s.heightMm <= 30;
               return (
                 <Group key={item.id}>
@@ -839,7 +849,7 @@ export function PlanCanvas() {
           {dragItem
             ? (() => {
                 const item = floor.items.find((i) => i.id === dragItem.id);
-                const s = item ? sizes(item.variantId) : undefined;
+                const s = item ? sizes(item) : undefined;
                 if (!s) return null;
                 return distancesToWalls(
                   {

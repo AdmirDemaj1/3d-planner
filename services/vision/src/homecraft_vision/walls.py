@@ -106,7 +106,9 @@ def estimate_thickness(binary: Gray) -> float:
     best_t, best_support, supports = 0, 0.0, {}
     for t in range(2, len(counts)):
         lo, hi = max(2, math.floor(t * 0.8)), min(len(counts) - 1, math.ceil(t * 1.25))
-        support = float(counts[lo : hi + 1].sum())
+        # Weight by width (ink area): hair-thin lines (furniture, dimensions) are far more
+        # numerous than wall strokes but carry much less ink.
+        support = float((counts[lo : hi + 1] * np.arange(lo, hi + 1)).sum())
         supports[t] = support
         best_support = max(best_support, support)
     # Prefer the thickest stroke that still has at least 30 % of the strongest support:

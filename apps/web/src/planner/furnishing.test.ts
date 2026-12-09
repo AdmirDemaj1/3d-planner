@@ -4,7 +4,7 @@ import { scene as sceneSchema } from "@homecraft/scene-schema";
 import { describe, expect, it } from "vitest";
 import { applyCommand } from "./commands";
 import { createHistory } from "./history";
-import { type VariantSize, fitItems, placeItem } from "./placement";
+import { type ItemRef, type VariantSize, fitItems, placeItem } from "./placement";
 
 const RECT: [number, number][] = [
   [0, 0],
@@ -29,7 +29,8 @@ const SIZES: Record<string, VariantSize> = {
   mirror: { widthMm: 800, depthMm: 40, heightMm: 1000, placement: "wall" },
   pendant: { widthMm: 400, depthMm: 400, heightMm: 600, placement: "ceiling" },
 };
-const sizes = (id: string) => SIZES[id];
+const sizes = (i: { variantId?: string | undefined }) =>
+  i.variantId ? SIZES[i.variantId] : undefined;
 
 describe("placement rules", () => {
   it("floor items sit on the floor; near a wall they snap flush, back to the wall", () => {
@@ -144,5 +145,50 @@ describe("furnishing commands", () => {
     expect(
       itemFootprint({ pos: [2500, 0, 2000], rotY: 0, widthMm: 2000, depthMm: 900 })[1],
     ).toEqual([3500, 1550]);
+  });
+});
+
+describe("own items", () => {
+  const bed = {
+    name: "Our bed",
+    widthMm: 1600,
+    depthMm: 2000,
+    heightMm: 450,
+    placement: "floor" as const,
+  };
+  const ownSizes = (i: ItemRef): VariantSize | undefined =>
+    i.custom
+      ? {
+          widthMm: i.custom.widthMm,
+          depthMm: i.custom.depthMm,
+          heightMm: i.custom.heightMm,
+          placement: "floor" as const,
+        }
+      : i.variantId
+        ? SIZES[i.variantId]
+        : undefined;
+
+  it("are placed with their own size, collide with products, and cannot be swapped", () => {
+    let s = applyCommand(room, { type: "addItem", custom: bed, pos: [2500, 0, 2000], rotY: 0 });
+    expect(floor(s).items[0]).toMatchObject({ custom: bed, pos: [2500, 0, 2000] });
+    expect(floor(s).items[0]!.variantId).toBeUndefined();
+    expect(sceneSchema.safeParse(s).success).toBe(true);
+    s = applyCommand(s, { type: "addItem", variantId: "table", pos: [2500, 0, 2500], rotY: 0 });
+    const warnings = checkFit(floor(s), fitItems(floor(s).items, ownSizes));
+    expect(warnings.filter((w) => w.code === "item_collision")).toHaveLength(2);
+    expect(applyCommand(s, { type: "swapVariant", id: "i1", variantId: "sofa" })).toBe(s);
+  });
+
+  it("an add command needs exactly one of a product or an own item", () => {
+    expect(applyCommand(room, { type: "addItem", pos: [0, 0, 0], rotY: 0 })).toBe(room);
+    expect(
+      applyCommand(room, {
+        type: "addItem",
+        variantId: "sofa",
+        custom: bed,
+        pos: [0, 0, 0],
+        rotY: 0,
+      }),
+    ).toBe(room);
   });
 });

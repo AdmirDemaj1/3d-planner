@@ -21,6 +21,113 @@ _Last updated: 2026-12-08 · Plan: [`claude.md`](claude.md)_
 
 ---
 
+## Sprint 9 — what was built
+
+([ADR 0014](docs/adr/0014-room-photos-and-own-items.md)). Added to the plan on 2026-12-09:
+**shoppers' own items** (core capability 4a).
+
+### Shoppers' own items ("My items")
+
+- **Scene**: an item has exactly one of `variantId` (catalog) or `custom` (name, W × D × H mm,
+  placement, colour, `ownItemId`). The change is additive, so `schemaVersion` stays 1.
+- **API**:
+  - migration `0008_own_items`
+  - `/v1/my-items`: list, create, edit, delete, photo
+  - private to the owner, at most 200 per shopper
+  - own items are left out of the bill of materials
+- **Planner**:
+  - a "My items" tab: add an item, which is saved and placed in the design; drag or Place;
+    optional photo; delete
+  - own items are true-size blocks in 2D and 3D, in the shopper's colour, and count in the fit
+    warnings
+  - marked "not for sale", never priced, never added to the cart; the summary counts them
+    separately
+
+### AI / vision (`services/vision`)
+
+- **Camera per photo** from vanishing points, about 0.2 s on CPU:
+  - LSD line segments
+  - RANSAC vertical vanishing point, with a check that rejects receding floor lines
+  - a vectorised search over focal length and yaw
+  - **Levenberg–Marquardt refinement over all three line families**
+  - the EXIF focal length is used as a prior
+- **Reconstruction**:
+  - floor-corner taps are cast onto the floor; a ceiling tap fixes each photo's unit
+  - photo k shows wall k (guided capture, turning clockwise)
+  - low-confidence photos are dropped when a better one exists
+  - one real measurement (a wall or the ceiling) sets the scale
+  - the TypeScript mirror in `packages/geometry/photo-room.ts` is checked against the same
+    fixture
+- **Style profile** by Claude (when a key is set): summary, styles, colours, materials and
+  existing items, with structured output and validation.
+- `POST /internal/analyze-room-photos` (multipart, NDJSON progress).
+- Synthetic room renderer and `evals/room_photos.py` (CI-gated).
+- 26 pytest tests (18 new for photos). ruff and mypy (strict) pass.
+
+### BE (`apps/api`)
+
+- AI job type `room_reconstruction`:
+  - `POST /v1/ai-jobs/room-photos` (1–6 photos, magic-byte check)
+  - processed photos at `GET /v1/ai-jobs/{id}/photos/{n}`
+  - the result is validated with zod
+  - migration `0009` adds input and output key lists
+- `POST /v1/ai-jobs/{id}/accept-room`:
+  - taps and measurement are validated with zod
+  - the room is rebuilt with the shared geometry
+  - the result is a rectangular room with its type and **style profile**
+  - **furniture to keep** is saved to My items and placed in the room
+  - the home source is `photos`
+- 5 new integration tests (132 API tests in total).
+
+### FE (`apps/web`)
+
+- `/planner/photos`: a capture guide (stand in a corner, photograph the opposite wall with both
+  floor corners in view, turn right, same height, wide lens for long walls), then upload with
+  previews.
+- **Tap screen**:
+  - floor corners and a ceiling corner on each photo, with undo
+  - unusable and low-confidence photos are flagged
+  - one measurement (any wall, or the ceiling height)
+  - a **live room preview** (size, area, ceiling) computed with the same function the server uses
+- **Style profile**: read from the photos when a key is set, otherwise filled in by the shopper;
+  editable either way.
+- **Furniture to keep**: one-click suggestions from Claude's list of existing items.
+- "Start from photos of a room" entry in the new-home form. English and Arabic strings.
+
+### Sprint 9 acceptance criteria
+
+| Criterion                                                                                 | Status                                                                                                                                                                                                                               |
+| ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A rectangular room photographed from 4 corners reconstructs within ±5 % after calibration | ✅ 97.5 % of 40 rendered rooms (median error 0.4 %, worst 6.1 %); the e2e flow (real vision service, cameras estimated from the photos) lands within 5 % in the API, the preview and the editor. ⚠️ No real-photo test set yet (Q20) |
+| The detected style profile is shown and editable                                          | ✅ read by Claude when a key is set (it ran in the local stack), editable fields, stored on the room (`rooms[].style`)                                                                                                               |
+| The result opens in the planner                                                           | ✅ e2e: accept, then the editor (room, area, kept bed as the shopper's own item)                                                                                                                                                     |
+| (Added) Shoppers can add their own items                                                  | ✅ API and e2e: a private library; placed at true size; never in the cart                                                                                                                                                            |
+
+### Verification (2026-12-09)
+
+| Check                                                                | Result                                       |
+| -------------------------------------------------------------------- | -------------------------------------------- |
+| `pnpm format:check`, `lint`, `typecheck`, `test`, `build`            | ✅                                           |
+| `services/vision`: ruff, mypy, pytest                                | ✅ 26 passed                                 |
+| Plan recognition evaluation (120 plans) / room evaluation (40 rooms) | ✅ walls 0.999 / 97.5 % of rooms within ±5 % |
+| geometry / scene-schema / web unit                                   | ✅ 66 / 18 / 43 passed                       |
+| `apps/api`                                                           | ✅ 132 passed                                |
+| Web shell Playwright                                                 | ✅ 20 passed                                 |
+| Full-stack Playwright (Sprints 1, 2, 4–9), **repeated 3×**           | ✅ 78/78                                     |
+
+### Notes
+
+- **An Anthropic key is now set in the local `.env`**, so the stack calls Claude for real:
+  - On the Sprint 8 test plan, Claude read 5 dimensions, and the proposed scale was 7.7247 mm/px
+    against a true 7.7250 (0.004 % error). That cost about $0.03 and took about 5 s per plan.
+  - Room style reading costs about $0.02 per room.
+  - Each full-stack test run therefore costs a few cents. The Sprint 8 test now accepts both
+    setups: automatic scale (checked against the true area) or manual calibration.
+- Windows, doors and furniture are not segmented from photos. Claude's list of existing items
+  feeds "Furniture to keep", and openings are added in the editor.
+
+---
+
 ## Sprint 8 — what was built
 
 ([ADR 0013](docs/adr/0013-plan-recognition.md))
@@ -817,12 +924,14 @@ Found by repeating the full-stack suite:
 - Local machine note: an early compose run used the project name `3d-design`. Its unused Docker
   volumes (`3d-design_*`) can be removed with `docker volume rm` if wanted.
 
-## Next: Sprint 9 — Room photos to a 3D room
+## Next: Sprint 10 — AI design agent
 
-- Pipeline: per-photo depth and room layout estimation, segmentation of windows, doors and
-  furniture, and Claude describing style, colours and materials. Combine 1–6 photos into a room
-  polygon, scaled by a measurement the user confirms.
-- It runs in `services/vision` as a new job type (`room_reconstruction`), using the AI jobs,
-  WebSocket and accept flow built in Sprint 8.
-- Needs a decision on GPU hosting for depth and segmentation models (or CPU-sized models to
-  start).
+- A LangGraph "Designer" graph (brief, planner, catalog, layout solver, budget, critic) in
+  `services/ai`. It produces 3 designs (budget, balanced, premium) from real in-stock products
+  that fit, with a short reason for each item.
+- It builds on what exists:
+  - `packages/geometry` fit checks (the solver must agree with them)
+  - the room style profile (Sprint 9) and the shopper's own items as fixed obstacles
+  - AI jobs and WebSocket progress (Sprint 8)
+  - designs with status `ai_proposal`
+- Needs the per-user LLM cost limits and the product embeddings (pgvector) for style matching.

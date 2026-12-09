@@ -76,22 +76,59 @@ export const roomType = z.enum([
   "other",
 ]);
 
+/** Style of a room (Sprint 9): read from photos or entered by the user; used for recommendations. */
+export const styleProfile = z.strictObject({
+  summary: z.string().max(200).optional(),
+  styles: z.array(z.string().min(1).max(40)).max(5).optional(),
+  colours: z.array(z.string().min(1).max(40)).max(8).optional(),
+  materials: z.array(z.string().min(1).max(40)).max(8).optional(),
+});
+
 export const room = z.strictObject({
   id,
   type: roomType,
   name: z.string().max(80).optional(),
   polygon: z.array(planPoint).min(3),
   floorMaterial: z.string().max(64).optional(),
+  // Additive, optional (Sprint 9): schemaVersion stays 1.
+  style: styleProfile.optional(),
 });
 
-export const placedItem = z.strictObject({
-  id,
-  variantId: id,
-  pos: worldPointMm,
-  rotY: z.number().min(0).lt(360).describe("Degrees around +Y"),
-  wallId: id.nullable().optional(),
-  locked: z.boolean().optional(),
+export const itemPlacement = z.enum(["floor", "wall", "ceiling", "on_surface", "outdoor"]);
+
+/**
+ * A shopper's own item (added 2026-12-09): furniture they already have, placed at its true size.
+ * It is never priced or sold. The size lives in the scene so every viewer can render it.
+ */
+export const customItem = z.strictObject({
+  name: z.string().trim().min(1).max(80),
+  widthMm: positiveMm.max(20_000),
+  depthMm: positiveMm.max(20_000),
+  heightMm: positiveMm.max(10_000),
+  placement: itemPlacement,
+  colour: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/)
+    .optional(),
+  ownItemId: id.optional().describe("The shopper's library item it was placed from"),
 });
+
+export const placedItem = z
+  .strictObject({
+    id,
+    // Exactly one of `variantId` (a catalog product) or `custom` (the shopper's own item).
+    // Additive: every older scene has `variantId`, so schemaVersion stays 1.
+    variantId: id.optional(),
+    custom: customItem.optional(),
+    pos: worldPointMm,
+    rotY: z.number().min(0).lt(360).describe("Degrees around +Y"),
+    wallId: id.nullable().optional(),
+    locked: z.boolean().optional(),
+  })
+  .refine((i) => (i.variantId === undefined) !== (i.custom === undefined), {
+    message: "An item needs exactly one of variantId or custom",
+    path: ["variantId"],
+  });
 
 export const calibration = z.strictObject({
   mmPerPx: z.number().positive().max(1000).describe("Scale of the source drawing"),
@@ -188,6 +225,9 @@ export type DoorSwing = z.infer<typeof doorSwing>;
 export type RoomType = z.infer<typeof roomType>;
 export type Room = z.infer<typeof room>;
 export type PlacedItem = z.infer<typeof placedItem>;
+export type CustomItem = z.infer<typeof customItem>;
+export type StyleProfile = z.infer<typeof styleProfile>;
+export type ItemPlacement = z.infer<typeof itemPlacement>;
 export type Floor = z.infer<typeof floor>;
 export type Calibration = z.infer<typeof calibration>;
 export type Scene = z.infer<typeof scene>;
