@@ -15,6 +15,7 @@ import { ensureVariants, sizeOf, useCatalog } from "@/planner/catalog";
 import { FLOOR_MATERIALS, WALL_FINISHES } from "@/planner/materials";
 import { fitItems } from "@/planner/placement";
 import { planner, usePlanner } from "@/planner/store";
+import { AlternativeChips, BudgetMeter, CompleteTheLook } from "./assistant-panels";
 
 type Card = Schemas["ProductCardDto"];
 
@@ -268,6 +269,9 @@ export function ItemProperties({ id }: { id: string }) {
       ) : null}
       {!readOnly ? (
         <>
+          {item.variantId && !locked ? (
+            <AlternativeChips id={id} variantId={item.variantId} />
+          ) : null}
           {siblings.length > 1 ? (
             <Field id="item-variant" label={t("variant")}>
               <Select
@@ -516,6 +520,7 @@ export function DesignSummary({
           </p>
         ) : null}
       </div>
+      {designId && !readOnly ? <BudgetMeter designId={designId} total={total} /> : null}
       {lines.length ? (
         <ul className="grid gap-1 text-sm" data-testid="design-lines">
           {lines.map(({ variantId, quantity, v }) => (
@@ -570,6 +575,9 @@ export function DesignSummary({
               </Link>
             </Alert>
           ) : null}
+          <div className="border-t border-border pt-3">
+            <CompleteTheLook designId={designId} flush={flush} />
+          </div>
           <div className="grid gap-2 border-t border-border pt-3">
             <h3 className="font-medium">{t("share")}</h3>
             {shareUrl ? (

@@ -14,6 +14,8 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
 from . import __version__
+from .assistant.agent import AssistantLlm, NoAssistant
+from .assistant.workspace import AssistantRequest
 from .auth import ServiceAuth
 from .config import Settings, get_settings
 from .designer.graph import design
@@ -30,6 +32,49 @@ def get_designer_llm(settings: Annotated[Settings, Depends(get_settings)]) -> De
         api_key=settings.anthropic_api_key.get_secret_value(), timeout=90.0, max_retries=2
     )
     return ClaudeDesignerLlm(client, settings.designer_llm_model)
+
+
+def get_assistant(
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> AssistantLlm | NoAssistant:
+    if not settings.llm_available or settings.anthropic_api_key is None:
+        return NoAssistant()
+    client = anthropic.Anthropic(
+        api_key=settings.anthropic_api_key.get_secret_value(), timeout=90.0, max_retries=2
+    )
+    return AssistantLlm(client, settings.designer_llm_model)
+
+
+def _assistant_events(
+    request: AssistantRequest, agent: AssistantLlm | NoAssistant
+) -> Iterator[bytes]:
+    """Streams reply text deltas and tool steps, then the reply and the diff (NDJSON)."""
+    events: queue.Queue[dict[str, object] | None] = queue.Queue()
+
+    def run() -> None:
+        try:
+            result = agent.run(request, events.put)
+            usage = agent.usage.out()
+            events.put(
+                {
+                    "type": "result",
+                    "result": {
+                        **result.model_dump(by_alias=True),
+                        "llm": usage.model_dump(by_alias=True) if usage else None,
+                    },
+                }
+            )
+        except Exception:
+            log.exception("assistant failed")
+            events.put(
+                {"type": "error", "code": "ASSISTANT_FAILED", "message": "The assistant failed."}
+            )
+        finally:
+            events.put(None)
+
+    threading.Thread(target=run, daemon=True).start()
+    while (event := events.get()) is not None:
+        yield (json.dumps(event) + "\n").encode()
 
 
 def _design_events(request: DesignRequest, llm: DesignerLlm) -> Iterator[bytes]:
@@ -108,6 +153,17 @@ def create_app() -> FastAPI:
         """The AI designer for one room. NDJSON: progress per agent step, then three proposals
         (budget, balanced, premium) of real, in-stock products that fit, with reasons."""
         return StreamingResponse(_design_events(request, llm), media_type="application/x-ndjson")
+
+    @app.post("/internal/assistant", tags=["internal"], dependencies=[ServiceAuth])
+    def assistant(
+        request: AssistantRequest,
+        agent: Annotated[AssistantLlm | NoAssistant, Depends(get_assistant)],
+    ) -> StreamingResponse:
+        """One chat turn in the planner. NDJSON: text deltas and tool steps, then the reply and a
+        diff of proposed changes (add, remove, replace, move) for the shopper to preview."""
+        return StreamingResponse(
+            _assistant_events(request, agent), media_type="application/x-ndjson"
+        )
 
     return app
 

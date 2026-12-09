@@ -29,7 +29,11 @@ describe("API (e2e)", () => {
       .overrideProvider(AssetJobs)
       .useValue({ enqueue: vi.fn(), onResult: vi.fn(), lookup: vi.fn() })
       .overrideProvider(SearchService)
-      .useValue({ onApplicationBootstrap: vi.fn(), reindexProduct: vi.fn() })
+      .useValue({
+        onApplicationBootstrap: vi.fn(),
+        reindexProduct: vi.fn(),
+        onProductChanged: vi.fn(),
+      })
       .compile();
     app = moduleRef.createNestApplication({ logger: false });
     configureApp(app);

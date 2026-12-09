@@ -71,8 +71,19 @@ export type Command =
   | { type: "deleteItem"; id: string }
   | { type: "setItemLocked"; id: string; locked: boolean }
   | { type: "swapVariant"; id: string; variantId: string }
+  /** Several item changes at once (an accepted assistant diff): one undo step. */
+  | { type: "applyDiff"; ops: DiffOp[] }
   | { type: "setRoomFloor"; id: string; material: string }
   | { type: "setWallMaterial"; ids: string[]; material: string };
+
+export interface DiffOp {
+  op: "add" | "remove" | "replace" | "move";
+  itemId: string;
+  variantId?: string | undefined;
+  pos?: [number, number, number] | undefined;
+  rotY?: number | undefined;
+  wallId?: string | null | undefined;
+}
 
 export const MIN_WALL_MM = 100;
 export const MIN_CEILING_MM = 2000;
@@ -289,6 +300,43 @@ function applyToFloor(floor: Floor, cmd: Command): Floor {
           return next;
         }),
       };
+    case "applyDiff": {
+      let items = [...floor.items];
+      const nextId = idAllocator(floor);
+      for (const o of cmd.ops) {
+        const current = items.find((i) => i.id === o.itemId);
+        if (o.op === "add") {
+          if (!o.variantId || !o.pos) continue;
+          const id = items.some((i) => i.id === o.itemId) ? nextId("i") : o.itemId;
+          items.push({
+            id,
+            variantId: o.variantId,
+            pos: roundPos(o.pos),
+            rotY: normalizeRotation(o.rotY ?? 0),
+            ...(o.wallId ? { wallId: o.wallId } : {}),
+          });
+          continue;
+        }
+        if (!current || current.locked) continue;
+        if (o.op === "remove") items = items.filter((i) => i.id !== o.itemId);
+        else {
+          const next: PlacedItem = {
+            ...current,
+            ...(o.pos ? { pos: roundPos(o.pos) } : {}),
+            ...(o.rotY !== undefined ? { rotY: normalizeRotation(o.rotY) } : {}),
+            ...(o.op === "replace" && o.variantId && !current.custom
+              ? { variantId: o.variantId }
+              : {}),
+          };
+          if (o.wallId !== undefined) {
+            if (o.wallId) next.wallId = o.wallId;
+            else delete next.wallId;
+          }
+          items = items.map((i) => (i.id === o.itemId ? next : i));
+        }
+      }
+      return { ...floor, items };
+    }
     case "addItem": {
       if (!cmd.custom === !cmd.variantId) return floor; // exactly one is required
       const nextId = idAllocator(floor);

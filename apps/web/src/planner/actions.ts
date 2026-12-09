@@ -1,9 +1,9 @@
 "use client";
 
-import { polygonCentroid } from "@homecraft/geometry";
+import { type FitItem, checkFit, pointInPolygon, polygonCentroid } from "@homecraft/geometry";
 import { type CustomItem, customItem } from "@homecraft/scene-schema";
 import { ensureVariants, sizeOf, useCatalog } from "./catalog";
-import { placeItem } from "./placement";
+import { fitItems, placeItem } from "./placement";
 import { planner, usePlanner } from "./store";
 
 /** Where "Add" puts an item when it is not dropped: the selected room, else the plan's centre. */
@@ -64,6 +64,66 @@ export function addCustomAt(custom: CustomItem, point?: readonly [number, number
     planner.select({ kind: "item", id: items[items.length - 1]!.id });
   }
   return changed;
+}
+
+/**
+ * Adds a variant at the free spot nearest the room's centre where it passes the fit rules
+ * (recommendations: "complete the look"). Falls back to the centre, which then shows a warning.
+ */
+export async function addVariantFitting(
+  variantId: string,
+  polygon: readonly [number, number][],
+): Promise<boolean> {
+  await ensureVariants([variantId]);
+  const sizes = sizeOf(useCatalog.getState().variants);
+  const size = sizes({ variantId });
+  if (!size) return false;
+  const floor = usePlanner.getState().scene.floors[0]!;
+  const centre = polygonCentroid(polygon);
+  const xs = polygon.map((p) => p[0]);
+  const zs = polygon.map((p) => p[1]);
+  const step = 150;
+  const points: [number, number][] = [];
+  for (let x = Math.min(...xs) + step; x < Math.max(...xs); x += step)
+    for (let z = Math.min(...zs) + step; z < Math.max(...zs); z += step)
+      if (pointInPolygon([x, z], polygon)) points.push([x, z]);
+  points.sort(
+    (a, b) =>
+      Math.hypot(a[0] - centre[0], a[1] - centre[1]) -
+      Math.hypot(b[0] - centre[0], b[1] - centre[1]),
+  );
+  const existing = fitItems(floor.items, sizes);
+  for (const point of points.slice(0, 800)) {
+    for (const rot of [0, 90, 180, 270]) {
+      const placed = placeItem(size, point, floor, sizes, { currentRotY: rot });
+      const candidate: FitItem = {
+        id: "__candidate",
+        pos: placed.pos,
+        rotY: placed.rotY,
+        widthMm: size.widthMm,
+        depthMm: size.depthMm,
+        heightMm: size.heightMm,
+        placement: size.placement,
+        wallId: placed.wallId ?? null,
+      };
+      if (!pointInPolygon([placed.pos[0], placed.pos[2]], polygon)) continue;
+      if (checkFit(floor, [...existing, candidate]).some((w) => w.itemId === candidate.id))
+        continue;
+      const changed = planner.dispatch({
+        type: "addItem",
+        variantId,
+        pos: placed.pos,
+        rotY: placed.rotY,
+        wallId: placed.wallId,
+      });
+      if (changed) {
+        const items = usePlanner.getState().scene.floors[0]!.items;
+        planner.select({ kind: "item", id: items[items.length - 1]!.id });
+      }
+      return changed;
+    }
+  }
+  return addVariantAt(variantId, centre);
 }
 
 /** MIME type used when dragging a product from the panel onto a view. */

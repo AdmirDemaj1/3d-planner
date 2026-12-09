@@ -70,6 +70,12 @@ export class AiJobsGateway implements OnApplicationBootstrap, OnModuleDestroy {
       this.connect(socket),
     );
     this.events.on("job", (userId: string, job: AiJobDto) => this.push(userId, job));
+    this.events.on("delta", (userId: string, jobId: string, event: Record<string, unknown>) => {
+      for (const [socket, client] of this.clients) {
+        if (client.userId === userId && client.jobs.has(jobId))
+          this.send(socket, { ...event, jobId });
+      }
+    });
   }
 
   private connect(socket: WebSocket): void {

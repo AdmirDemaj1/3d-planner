@@ -1260,6 +1260,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/ai-jobs/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send a planner chat message; the reply streams on /v1/ws, changes come as a diff */
+        post: operations["createChatMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/ai-jobs/{id}/accept-design": {
         parameters: {
             query?: never;
@@ -1410,6 +1427,74 @@ export interface paths {
         put?: never;
         /** Set the item's photo (PNG, JPEG or WebP) */
         post: operations["setOwnItemPhoto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/recommendations/similar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Products like this one (in stock) */
+        get: operations["similarProducts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/recommendations/cheaper": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cheaper alternatives of the same kind */
+        get: operations["cheaperAlternatives"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/recommendations/complete-the-look": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** What the room is missing, matched to its style */
+        post: operations["completeTheLook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/recommendations/fits-here": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Products that fit a free area of the plan (fit rules checked) */
+        post: operations["fitsHere"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2456,6 +2541,21 @@ export interface components {
             /** @description Anything else, in the shopper's words */
             notes?: string;
         };
+        ChatMessageDto: {
+            designId: string;
+            /** @example Replace the sofa with a cheaper grey one */
+            message: string;
+            /** @description Earlier turns: [{role: user|assistant, text}] (last 20) */
+            history?: {
+                [key: string]: unknown;
+            }[];
+            /** @description {kind: item|room, id} */
+            selection?: {
+                [key: string]: unknown;
+            } | null;
+            /** @description The shopper's budget (minor units), for advice */
+            budgetMaxMinor?: number;
+        };
         AcceptDesignDto: {
             /** @enum {string} */
             tier: "budget" | "balanced" | "premium";
@@ -2558,6 +2658,46 @@ export interface components {
             /** @enum {string} */
             placement?: "floor" | "wall" | "ceiling" | "on_surface" | "outdoor";
             colour?: string | null;
+        };
+        RecItemDto: {
+            variantId: string;
+            productId: string;
+            slug: string;
+            titleEn: string;
+            titleAr: string;
+            kind: string | null;
+            priceMinor: number;
+            currency: string;
+            widthMm: number;
+            depthMm: number;
+            heightMm: number;
+            /** @description 0–1, higher is more alike */
+            similarity: number;
+            /** @description fits-here: where to put it [x, y, z] mm */
+            pos?: number[];
+            /** @description fits-here: rotation (degrees) */
+            rotY?: number;
+        };
+        CompleteLookDto: {
+            designId: string;
+            roomId: string;
+        };
+        LookGroupDto: {
+            kind: string;
+            items: components["schemas"]["RecItemDto"][];
+        };
+        AreaDto: {
+            x0: number;
+            z0: number;
+            x1: number;
+            z1: number;
+        };
+        FitsHereDto: {
+            designId: string;
+            /** @description Free area on the plan (mm) */
+            area: components["schemas"]["AreaDto"];
+            /** @description Only this kind (e.g. armchair) */
+            kind?: string;
         };
     };
     responses: never;
@@ -5772,6 +5912,44 @@ export interface operations {
             };
         };
     };
+    createChatMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatMessageDto"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiJobDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Per-user hourly chat limit reached */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     acceptDesignProposal: {
         parameters: {
             query?: never;
@@ -6124,6 +6302,110 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OwnItemDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    similarProducts: {
+        parameters: {
+            query: {
+                variantId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecItemDto"][];
+                };
+            };
+        };
+    };
+    cheaperAlternatives: {
+        parameters: {
+            query: {
+                variantId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecItemDto"][];
+                };
+            };
+        };
+    };
+    completeTheLook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompleteLookDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LookGroupDto"][];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    fitsHere: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FitsHereDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecItemDto"][];
                 };
             };
             401: {

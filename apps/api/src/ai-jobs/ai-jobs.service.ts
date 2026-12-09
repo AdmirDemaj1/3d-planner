@@ -37,6 +37,7 @@ import type {
   CreateDesignJobDto,
 } from "./ai-jobs.dto.js";
 import { AiDesignService } from "./ai-design.service.js";
+import { AiChatService } from "./ai-chat.service.js";
 import { DesignerClient } from "./designer-client.js";
 import {
   type RecognizedPlan,
@@ -56,6 +57,15 @@ export const MAX_PHOTO_BYTES = 15 * 1024 * 1024;
 export class AiJobEvents extends EventEmitter {
   emitJob(userId: string, job: AiJobDto): void {
     this.emit("job", userId, job);
+  }
+
+  /** Streamed text of a chat reply (and tool steps), forwarded to the job's subscribers. */
+  emitDelta(
+    userId: string,
+    jobId: string,
+    event: { type: "delta"; text: string } | { type: "tool"; name: string },
+  ): void {
+    this.emit("delta", userId, jobId, event);
   }
 }
 
@@ -105,6 +115,7 @@ export class AiJobsService implements OnModuleInit {
     private readonly ownItems: OwnItemsService,
     private readonly designs: AiDesignService,
     private readonly designer: DesignerClient,
+    private readonly chat: AiChatService,
   ) {}
 
   onModuleInit(): void {
@@ -322,6 +333,23 @@ export class AiJobsService implements OnModuleInit {
     return home;
   }
 
+  /** One planner chat message (Sprint 11): the reply streams, the changes come as a diff. */
+  async createChat(userId: string, body: unknown): Promise<AiJobDto> {
+    const input = await this.chat.prepare(userId, body);
+    await this.checkRateLimit(userId, true);
+    const job = await this.prisma.aiJob.create({
+      data: {
+        userId,
+        type: "chat",
+        inputName: input.message.slice(0, 80),
+        stage: "queued",
+        input: input as unknown as Prisma.InputJsonValue,
+      },
+    });
+    await this.queue.enqueue(job.id);
+    return toDto(job);
+  }
+
   /** Starts the AI designer for one room of a design (Sprint 10). */
   async createDesign(userId: string, dto: CreateDesignJobDto): Promise<AiJobDto> {
     const input = await this.designs.prepare(userId, dto);
@@ -413,10 +441,16 @@ export class AiJobsService implements OnModuleInit {
   }
 
   /** Per-user limit on AI jobs started per hour (cost control). */
-  private async checkRateLimit(userId: string): Promise<void> {
-    const limit = this.config.get("AI_JOBS_PER_HOUR", { infer: true });
+  private async checkRateLimit(userId: string, chat = false): Promise<void> {
+    const limit = chat
+      ? this.config.get("AI_CHAT_PER_HOUR", { infer: true })
+      : this.config.get("AI_JOBS_PER_HOUR", { infer: true });
     const recent = await this.prisma.aiJob.count({
-      where: { userId, createdAt: { gte: new Date(Date.now() - 3_600_000) } },
+      where: {
+        userId,
+        createdAt: { gte: new Date(Date.now() - 3_600_000) },
+        type: chat ? "chat" : { not: "chat" },
+      },
     });
     if (recent >= limit) {
       throw new HttpException(
@@ -443,7 +477,8 @@ export class AiJobsService implements OnModuleInit {
     const supported =
       (job.type === "plan_recognition" && job.inputKey) ||
       (job.type === "room_reconstruction" && job.inputKeys.length > 0) ||
-      (job.type === "design" && job.input);
+      (job.type === "design" && job.input) ||
+      (job.type === "chat" && job.input);
     if (!supported) {
       await this.update(jobId, {
         status: "failed",
@@ -477,6 +512,32 @@ export class AiJobsService implements OnModuleInit {
           AbortSignal.timeout(timeoutMs),
         );
         await this.complete(job, raw);
+      } else if (job.type === "chat") {
+        const request = await this.chat.buildRequest(job);
+        const raw = await this.designer.assistant(
+          request,
+          (event) => this.events.emitDelta(job.userId, job.id, event),
+          AbortSignal.timeout(timeoutMs),
+        );
+        const stored = await this.chat.complete(job, raw);
+        if (!stored) return this.fail(job, "The assistant's answer was invalid.");
+        const llm = stored["llm"] as {
+          model: string;
+          inputTokens: number;
+          outputTokens: number;
+          costUsd: number;
+        } | null;
+        await this.update(jobId, {
+          status: "succeeded",
+          progress: 1,
+          stage: "done",
+          result: stored as unknown as Prisma.InputJsonValue,
+          llmModel: llm?.model ?? null,
+          llmInputTokens: llm?.inputTokens ?? null,
+          llmOutputTokens: llm?.outputTokens ?? null,
+          costUsd: llm?.costUsd ?? null,
+          finishedAt: new Date(),
+        });
       } else if (job.type === "design") {
         const request = await this.designs.buildRequest(job);
         const raw = await this.designer.design(request, onProgress, AbortSignal.timeout(timeoutMs));

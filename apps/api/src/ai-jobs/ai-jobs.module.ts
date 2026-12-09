@@ -8,6 +8,7 @@ import { AiJobsGateway } from "./ai-jobs.gateway.js";
 import { AiJobEvents, AiJobsService } from "./ai-jobs.service.js";
 import { HttpVisionClient, VisionClient } from "./vision-client.js";
 import { AiDesignService } from "./ai-design.service.js";
+import { AiChatService } from "./ai-chat.service.js";
 import { DesignerClient, HttpDesignerClient } from "./designer-client.js";
 
 @Module({
@@ -21,6 +22,7 @@ import { DesignerClient, HttpDesignerClient } from "./designer-client.js";
     { provide: VisionClient, useClass: HttpVisionClient },
     { provide: DesignerClient, useClass: HttpDesignerClient },
     AiDesignService,
+    AiChatService,
   ],
 })
 export class AiJobsModule {}

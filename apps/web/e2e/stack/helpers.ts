@@ -85,3 +85,17 @@ export function pathOf(link: string): string {
   const url = new URL(link);
   return url.pathname + url.search;
 }
+
+/** Plan point (mm) to page pixels on the 2D canvas. */
+export async function mmToPage2d(
+  page: Page,
+  x: number,
+  z: number,
+): Promise<{ x: number; y: number }> {
+  const canvas = page.getByTestId("plan-canvas");
+  const box = (await canvas.boundingBox())!;
+  const [scale, ox, oy] = await Promise.all(
+    ["data-scale", "data-ox", "data-oy"].map(async (a) => Number(await canvas.getAttribute(a))),
+  );
+  return { x: box.x + ox! + x * scale!, y: box.y + oy! + z * scale! };
+}

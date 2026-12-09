@@ -7,6 +7,7 @@ import {
   Box,
   DoorOpen,
   Hand,
+  LayoutGrid,
   PanelTop,
   Redo2,
   Ruler,
@@ -30,6 +31,7 @@ import {
   WallFinishPicker,
   useSceneVariants,
 } from "./furnish-panels";
+import { AssistantPanel, FitsHerePanel } from "./assistant-panels";
 import { OwnItemsPanel } from "./own-items-panel";
 
 // Konva touches `window`: load the canvas on the client only.
@@ -69,9 +71,10 @@ const TOOLS: { tool: Tool; key: string; icon: ReactNode }[] = [
   { tool: "door", key: "d", icon: <DoorOpen aria-hidden className="size-4" /> },
   { tool: "window", key: "n", icon: <PanelTop aria-hidden className="size-4" /> },
   { tool: "measure", key: "m", icon: <Ruler aria-hidden className="size-4" /> },
+  { tool: "fits", key: "f", icon: <LayoutGrid aria-hidden className="size-4" /> },
 ];
 const VIEWS: ViewMode[] = ["2d", "split", "3d"];
-type Tab = "plan" | "products" | "mine" | "summary";
+type Tab = "plan" | "products" | "mine" | "assistant" | "summary";
 
 /** Walls whose both ends are corners of the room: the room's own walls. */
 function roomWallIds(floor: Scene["floors"][number], polygon: [number, number][]): string[] {
@@ -345,7 +348,8 @@ export function PlanEditor({
   backLabel?: string;
 }) {
   const t = useTranslations("planner");
-  const { tool, unit, canUndo, canRedo, version, wallThickness, view, selection } = usePlanner();
+  const { tool, unit, canUndo, canRedo, version, wallThickness, view, selection, fitsArea } =
+    usePlanner();
   const [saveState, setSaveState] = useState<SaveState>("saved");
   const [loaded, setLoaded] = useState(false);
   const [tab, setTab] = useState<Tab>("plan");
@@ -364,6 +368,10 @@ export function PlanEditor({
   useEffect(() => {
     if (selection?.kind === "item") setTab("plan");
   }, [selection]);
+  // Drawing a "what fits here?" area shows its results on the plan tab.
+  useEffect(() => {
+    if (fitsArea) setTab("plan");
+  }, [fitsArea]);
 
   /** Saves now if needed (used before reading the design back, e.g. "add to cart"). */
   const flushNow = useCallback(async (): Promise<boolean> => {
@@ -627,7 +635,9 @@ export function PlanEditor({
           <div role="tablist" aria-label={t("panels")} className="flex border-b border-border">
             {(readOnly
               ? (["plan", "summary"] as Tab[])
-              : (["plan", "products", "mine", "summary"] as Tab[])
+              : designId
+                ? (["plan", "products", "mine", "assistant", "summary"] as Tab[])
+                : (["plan", "products", "mine", "summary"] as Tab[])
             ).map((x) => (
               <button
                 key={x}
@@ -635,7 +645,7 @@ export function PlanEditor({
                 role="tab"
                 aria-selected={tab === x}
                 onClick={() => setTab(x)}
-                className={`flex-1 px-3 py-2 text-sm ${tab === x ? "border-b-2 border-primary font-medium" : "text-muted-foreground"}`}
+                className={`flex-1 px-1.5 py-2 text-sm ${tab === x ? "border-b-2 border-primary font-medium" : "text-muted-foreground"}`}
                 data-testid={`tab-${x}`}
               >
                 {t(`tabs.${x}`)}
@@ -645,6 +655,9 @@ export function PlanEditor({
           <div className="grid content-start gap-6 overflow-y-auto p-4" role="tabpanel">
             {tab === "plan" ? (
               <>
+                {designId && fitsArea ? (
+                  <FitsHerePanel designId={designId} flush={flushNow} />
+                ) : null}
                 <Properties />
                 <FloorPanel />
               </>
@@ -652,6 +665,8 @@ export function PlanEditor({
               <ProductPanel />
             ) : tab === "mine" ? (
               <OwnItemsPanel />
+            ) : tab === "assistant" && designId ? (
+              <AssistantPanel designId={designId} flush={flushNow} />
             ) : (
               <DesignSummary designId={designId} flush={flushNow} />
             )}

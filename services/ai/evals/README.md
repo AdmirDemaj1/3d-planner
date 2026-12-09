@@ -1,9 +1,12 @@
 # AI evaluation sets
 
-Evaluation suites live here (plan section 6, testing strategy):
+Evaluation suites live here (plan section 6, testing strategy). Results are written to `results/`.
 
-- `plan_recognition/` — 100+ labelled floor plans, wall IoU and room-count accuracy (Sprint 8)
-- `design_rules/` — 20 test rooms; AI designs must have zero collisions/blocked doors (Sprint 10)
-- `assistant_commands/` — 50 chat commands and their intended scene diffs (Sprint 11)
+- `designer.py` — 20 test rooms; AI designs must have zero collisions, blocked doors, stock or
+  budget problems (Sprint 10). Runs without an API key (CI-gated); `--llm` uses Claude.
+- `assistant.py` — 52 planner chat commands (5 prompt-injection red-team cases) with checks on the
+  intended scene diff; target ≥ 90 % (Sprint 11). Calls the Anthropic API (about $2 a run):
+  `set -a; source ../../.env; set +a; uv run python evals/assistant.py`.
+- Plan recognition and room photo evaluations live in `services/vision/evals/` (Sprints 8–9).
 
-Each suite reports accuracy and LLM cost per job.
+Each suite reports accuracy and, where Claude is used, the LLM cost per job.

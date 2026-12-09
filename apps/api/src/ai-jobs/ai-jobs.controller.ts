@@ -35,6 +35,7 @@ import {
   AcceptRoomDto,
   AcceptedDesignDto,
   AiJobDto,
+  ChatMessageDto,
   CreateDesignJobDto,
 } from "./ai-jobs.dto.js";
 import {
@@ -120,6 +121,18 @@ export class AiJobsController {
   @ApiTooManyRequestsResponse({ description: "Per-user hourly AI job limit reached" })
   createDesign(@CurrentUser() user: AuthUser, @Body() dto: CreateDesignJobDto): Promise<AiJobDto> {
     return this.jobs.createDesign(user.id, dto);
+  }
+
+  @Post("chat")
+  @HttpCode(202)
+  @ApiOperation({
+    summary: "Send a planner chat message; the reply streams on /v1/ws, changes come as a diff",
+    operationId: "createChatMessage",
+  })
+  @ApiAcceptedResponse({ type: AiJobDto })
+  @ApiTooManyRequestsResponse({ description: "Per-user hourly chat limit reached" })
+  createChat(@CurrentUser() user: AuthUser, @Body() dto: ChatMessageDto): Promise<AiJobDto> {
+    return this.jobs.createChat(user.id, dto);
   }
 
   @Post(":id/accept-design")

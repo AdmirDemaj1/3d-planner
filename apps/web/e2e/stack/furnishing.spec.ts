@@ -1,6 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { type APIRequestContext, type Page, expect, test } from "@playwright/test";
-import { ADMIN_EMAIL, ADMIN_PASSWORD, API_URL, apiToken, signUpUi, uniqueEmail } from "./helpers";
+import {
+  ADMIN_EMAIL,
+  ADMIN_PASSWORD,
+  API_URL,
+  apiToken,
+  mmToPage2d,
+  signUpUi,
+  uniqueEmail,
+} from "./helpers";
 
 const RUN = `e2e${randomUUID().slice(0, 8)}`;
 
@@ -154,15 +162,6 @@ async function designWith(page: Page, request: APIRequestContext, scene: unknown
   });
   expect(put.ok()).toBe(true);
   return designId;
-}
-
-async function mmToPage2d(page: Page, x: number, z: number): Promise<{ x: number; y: number }> {
-  const canvas = page.getByTestId("plan-canvas");
-  const box = (await canvas.boundingBox())!;
-  const [scale, ox, oy] = await Promise.all(
-    ["data-scale", "data-ox", "data-oy"].map(async (a) => Number(await canvas.getAttribute(a))),
-  );
-  return { x: box.x + ox! + x * scale!, y: box.y + oy! + z * scale! };
 }
 
 /** Projects a scene point (mm) to page pixels through the live 3D camera. */

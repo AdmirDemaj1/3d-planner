@@ -25,7 +25,9 @@ export const envSchema = z.object({
     .enum(["true", "false"])
     .optional()
     .transform((v) => (v ?? (process.env["NODE_ENV"] === "test" ? "false" : "true")) === "true"),
-  /** AI jobs each user may start per hour (all types). */
+  /** Planner chat messages each user may send per hour. */
+  AI_CHAT_PER_HOUR: z.coerce.number().int().positive().default(60),
+  /** AI jobs each user may start per hour (all types except chat). */
   AI_JOBS_PER_HOUR: z.coerce.number().int().positive().default(20),
   /** Hard limit for one attempt of an AI job, in seconds. */
   AI_JOB_TIMEOUT_SECONDS: z.coerce.number().int().min(10).max(1800).default(180),

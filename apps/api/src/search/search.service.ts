@@ -171,6 +171,19 @@ export class SearchService implements OnApplicationBootstrap {
     } catch (error) {
       this.logger.error(`Re-indexing product ${productId} failed: ${(error as Error).message}`);
     }
+    // Other indexes of the catalog (product embeddings) follow the same changes.
+    for (const listener of this.listeners) {
+      await listener(productId).catch((error: unknown) =>
+        this.logger.error(`Product change listener failed: ${(error as Error).message}`),
+      );
+    }
+  }
+
+  private readonly listeners: ((productId: string) => Promise<void>)[] = [];
+
+  /** Called after every product re-index (any change to a product, its variants or media). */
+  onProductChanged(listener: (productId: string) => Promise<void>): void {
+    this.listeners.push(listener);
   }
 
   /** Rebuilds the whole index from the database. Returns the number of documents indexed. */

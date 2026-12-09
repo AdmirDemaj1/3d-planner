@@ -251,7 +251,7 @@ function ItemModel({ v }: { v: Renderable }) {
   );
 }
 
-function SelectionBox({ v }: { v: Renderable }) {
+function SelectionBox({ v, colour = "#1f5e4b" }: { v: Renderable; colour?: string }) {
   const geo = useMemo(
     () =>
       new THREE.EdgesGeometry(
@@ -265,7 +265,7 @@ function SelectionBox({ v }: { v: Renderable }) {
   );
   return (
     <lineSegments geometry={geo} position={[0, mmToM(v.heightMm) / 2, 0]}>
-      <lineBasicMaterial color="#1f5e4b" />
+      <lineBasicMaterial color={colour} />
     </lineSegments>
   );
 }
@@ -274,11 +274,13 @@ function Item({
   item,
   v,
   selected,
+  changed = false,
   onDown,
 }: {
   item: PlacedItem;
   v: Renderable;
   selected: boolean;
+  changed?: boolean;
   onDown: (e: ThreeEvent<PointerEvent>, item: PlacedItem) => void;
 }) {
   return (
@@ -289,7 +291,7 @@ function Item({
       userData={{ itemId: item.id }}
     >
       <ItemModel v={v} />
-      {selected ? <SelectionBox v={v} /> : null}
+      {selected ? <SelectionBox v={v} /> : changed ? <SelectionBox v={v} colour="#16a34a" /> : null}
     </group>
   );
 }
@@ -329,10 +331,12 @@ export function Plan3D({
 }: { scene?: Scene; focusRoomId?: string } = {}) {
   const t = useTranslations("planner");
   const store = usePlanner();
-  const scene = preview ?? store.scene;
+  // A given scene (AI cards), else a pending preview (assistant diff), else the design.
+  const scene = preview ?? store.preview?.scene ?? store.scene;
+  const changedIds = new Set(preview ? [] : (store.preview?.changed ?? []));
   const selection = preview ? null : store.selection;
   const tool = preview ? "select" : store.tool;
-  const readOnly = preview ? true : store.readOnly;
+  const readOnly = preview ? true : store.readOnly || !!store.preview;
   const unit = store.unit;
   const variants = useCatalog((s) => s.variants);
   const sizes = useMemo(() => sizeOf(variants), [variants]);
@@ -529,6 +533,7 @@ export function Plan3D({
                 item={shown}
                 v={v}
                 selected={selection?.kind === "item" && selection.id === item.id}
+                changed={changedIds.has(item.id)}
                 onDown={onItemDown}
               />
             );

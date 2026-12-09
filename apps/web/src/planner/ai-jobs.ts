@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { API_URL, type Schemas } from "@/lib/api";
 import { api, freshAccessToken } from "@/lib/auth/session";
 
@@ -47,13 +47,22 @@ export interface RecognizedPlan {
 
 const wsUrl = () => `${API_URL.replace(/^http/, "ws")}/v1/ws`;
 
+/** Chat jobs stream text and tool steps while they run. */
+export type StreamEvent = { type: "delta"; text: string } | { type: "tool"; name: string };
+
 /**
  * Follows a job: live updates over the WebSocket, with polling as a fallback (and as the only
  * channel if the socket cannot connect). Stops when the job finishes.
+ * `onStream` receives streamed chat events (not stored on the job).
  */
-export function useAiJob(id: string | null): { job: AiJob | null; error: boolean } {
+export function useAiJob(
+  id: string | null,
+  onStream?: (event: StreamEvent) => void,
+): { job: AiJob | null; error: boolean } {
   const [job, setJob] = useState<AiJob | null>(null);
   const [error, setError] = useState(false);
+  const streamRef = useRef(onStream);
+  streamRef.current = onStream;
 
   useEffect(() => {
     if (!id) return;
@@ -100,9 +109,19 @@ export function useAiJob(id: string | null): { job: AiJob | null; error: boolean
       socket.onopen = () => socket?.send(JSON.stringify({ type: "auth", token }));
       socket.onmessage = (event) => {
         lastSocketMessage = Date.now();
-        const msg = JSON.parse(String(event.data)) as { type: string; job?: AiJob };
+        const msg = JSON.parse(String(event.data)) as {
+          type: string;
+          job?: AiJob;
+          jobId?: string;
+          text?: string;
+          name?: string;
+        };
         if (msg.type === "ready") socket?.send(JSON.stringify({ type: "subscribe", jobId: id }));
         if (msg.type === "job" && msg.job) accept(msg.job);
+        if (msg.jobId === id && msg.type === "delta" && msg.text)
+          streamRef.current?.({ type: "delta", text: msg.text });
+        if (msg.jobId === id && msg.type === "tool" && msg.name)
+          streamRef.current?.({ type: "tool", name: msg.name });
       };
     })();
     void pollOnce();

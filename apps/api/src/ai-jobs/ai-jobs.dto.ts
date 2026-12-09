@@ -246,6 +246,45 @@ export class CreateDesignJobDto {
   notes?: string;
 }
 
+export class ChatMessageDto {
+  @ApiProperty()
+  @IsString()
+  @Matches(/^[0-9a-f-]{36}$/i)
+  designId!: string;
+
+  @ApiProperty({ example: "Replace the sofa with a cheaper grey one" })
+  @IsString()
+  @Length(1, 1000)
+  message!: string;
+
+  @ApiPropertyOptional({
+    description: "Earlier turns: [{role: user|assistant, text}] (last 20)",
+    type: "array",
+    items: { type: "object", additionalProperties: true },
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  history?: unknown[];
+
+  @ApiPropertyOptional({
+    description: "{kind: item|room, id}",
+    type: "object",
+    additionalProperties: true,
+    nullable: true,
+  })
+  @IsOptional()
+  @IsObject()
+  selection?: Record<string, unknown> | null;
+
+  @ApiPropertyOptional({ description: "The shopper's budget (minor units), for advice" })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(100_000_000)
+  budgetMaxMinor?: number;
+}
+
 export class AcceptDesignDto {
   @ApiProperty({ enum: DESIGN_TIERS })
   @IsIn(DESIGN_TIERS)

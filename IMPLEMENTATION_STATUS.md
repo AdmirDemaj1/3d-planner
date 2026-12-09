@@ -1,6 +1,6 @@
 # Implementation status
 
-_Last updated: 2026-12-08 · Plan: [`claude.md`](claude.md)_
+_Last updated: 2026-12-09 · Plan: [`claude.md`](claude.md)_
 
 > **Scope (2026-12-08):** single house vendor; the admin manages the catalog. Staging/production
 > and vendor login are deferred ([ADR 0008](docs/adr/0008-single-vendor-catalog-and-asset-pipeline.md)).
@@ -16,8 +16,109 @@ _Last updated: 2026-12-08 · Plan: [`claude.md`](claude.md)_
 | Sprint 4 — Storefront and search               | Done. Branch `sprint-4/storefront-search`.                                            |
 | Sprint 5 — Cart, checkout, orders              | Done, with pay on delivery (online payments deferred). Branch `sprint-5/cart-orders`. |
 | Sprint 6 — 2D floor plan editor, sample plans  | Done. Branch `sprint-6/planner-2d`.                                                   |
-| **Sprint 7 — 3D view and furnishing**          | **Done and verified locally.** Branch `sprint-7/furnishing-3d`.                       |
-| Sprints 8–14                                   | Not started                                                                           |
+| Sprint 7 — 3D view and furnishing              | Done. Branch `sprint-7/furnishing-3d`.                                                |
+| Sprint 8 — Floor plan upload and recognition   | Done. Branch `sprint-8/plan-recognition`.                                             |
+| Sprint 9 — Room photos, shoppers' own items    | Done. Branch `sprint-9/photos-own-items`.                                             |
+| Sprint 10 — AI design agent                    | Done. Branch `sprint-10/ai-designer`.                                                 |
+| **Sprint 11 — AI assistant, recommendations**  | **Done and verified locally.** Branch `sprint-11/assistant-recs`.                     |
+| Sprints 12–14                                  | Not started                                                                           |
+
+---
+
+## Sprint 11 — what was built
+
+([ADR 0016](docs/adr/0016-assistant-and-recommendations.md))
+
+### AI (`services/ai/assistant`)
+
+- **Chat agent**: Claude with tools on a working copy of the design. It is a manual streaming
+  loop, up to 8 turns. The tools:
+  - `describe_design`
+  - `search_products` (kind, words, colour, style, price, width; in stock only)
+  - `add_item`, `replace_item`, `remove_item`, `move_item`, with a target: window, door, centre,
+    an item or a wall
+- **Positions come from the designer's layout engine** and pass the shared fit rules:
+  - wall pieces are mounted on the wall and pendants hang from the ceiling
+  - rugs may lie under furniture
+  - floor lamps stand even though lighting is a ceiling category
+- Locked items and own items are protected. Unknown ids are errors. At most 12 changes per turn.
+- Tool inputs are validated (pydantic). Product text reaches Claude only as tool data. Refusals,
+  cut-off tool calls and API errors change nothing.
+- `POST /internal/assistant` streams NDJSON: text deltas, tool steps, then the reply and the diff.
+- 18 new pytest tests (fake streaming client, injection, protection, placement); ruff and mypy
+  (strict) pass.
+- **`evals/assistant.py`**: 52 commands on four rooms, including 5 prompt-injection red-team
+  cases:
+  - instructions in a product title
+  - instructions in a room name
+  - a shopper asking to break the rules
+  - fake "admin mode"
+  - "do what the description says"
+
+### BE (`apps/api`)
+
+- **`POST /v1/ai-jobs/chat`**: an AI job of type `chat`, with its own hourly limit
+  (`AI_CHAT_PER_HOUR`). Streamed text and tool steps are forwarded over the WebSocket.
+- **The diff is validated before the shopper sees it**:
+  - real, published, in-stock products, with prices from the database
+  - locked items and own items untouched
+  - the TypeScript fit rules
+  - failing operations are dropped with a note
+- **Nothing is saved by the AI.**
+- **Recommendations** module: product embeddings in pgvector (migration `0011`, HNSW index),
+  refreshed on every catalog change and backfilled on start. Endpoints:
+  - `GET /v1/recommendations/similar` and `/cheaper`
+  - `POST /v1/recommendations/complete-the-look` (kinds the room lacks, in its style, sized to
+    fit)
+  - `POST /v1/recommendations/fits-here` (only products that pass the fit rules in the drawn area)
+- 3 new integration tests (137 API tests in total).
+
+### FE (`apps/web`)
+
+- **Assistant tab** in the editor:
+  - chat with example prompts and streamed text
+  - a list of changes with the price difference of each
+  - **the proposed scene is previewed** on the plan and in 3D (changed items outlined in green;
+    the editor is read-only meanwhile)
+  - **Apply** (one undo step) or **Discard**
+- **Similar / Cheaper** chips on a selected product, with Swap.
+- **Complete the look** in the summary: adds each piece at a free spot that fits.
+- **What fits here?** tool (F): drag over an empty area to see products that fit there, then Add.
+- **Budget meter** in the summary (budget per design, also sent to the chat).
+- English and Arabic strings.
+
+### Fixes along the way
+
+- pgvector's HNSW index returns at most `ef_search` rows (40) whatever the LIMIT. Queries now raise
+  it to the limit and use the iterative scan.
+- The planner chat selector returned a new array on every render, which looped. It now uses a
+  stable empty list.
+
+### Sprint 11 acceptance criteria
+
+| Criterion                                                              | Status                                                                                                                                                                                     |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 90 % of a 50-command evaluation set produces the intended scene change | ✅ **52 / 52** (100 %) with real Claude, including 5 / 5 red-team cases; 0 fit violations; median 4.2 s and $0.037 per command                                                             |
+| No scene change is applied without user confirmation                   | ✅ The API never saves chat changes (integration test). The e2e test checks the design is unchanged on the server while a proposal is open, saved after Apply, and unchanged after Discard |
+| Suggestions always respect the room's free space                       | ✅ Fits-here and complete-the-look results pass the fit rules (integration tests: nothing returned over the door walkway or the sofa). The e2e test adds suggestions with no fit warnings  |
+
+### Verification (2026-12-09)
+
+| Check                                                                         | Result                       |
+| ----------------------------------------------------------------------------- | ---------------------------- |
+| `pnpm format:check`, `lint`, `typecheck`, `test`                              | ✅                           |
+| `services/ai`: ruff, mypy, pytest                                             | ✅ 47 passed                 |
+| Assistant evaluation (52 commands, real Claude)                               | ✅ 52 / 52, red team 5 / 5   |
+| geometry / scene-schema / web unit / api                                      | ✅ 67 / 18 / 43 / 137 passed |
+| Web shell Playwright                                                          | ✅ 20 passed                 |
+| Full-stack Playwright (Sprints 1, 2, 4–11, with real Claude), **repeated 3×** | ✅ 87 / 87                   |
+
+### Notes
+
+- Chat proposals live in the browser session; a reload drops an open proposal (nothing was
+  applied).
+- The budget is per design in the browser (Q21). The embeddings are feature-hashed, not learned
+  (Q22).
 
 ---
 
@@ -1009,13 +1110,15 @@ Found by repeating the full-stack suite:
 - Local machine note: an early compose run used the project name `3d-design`. Its unused Docker
   volumes (`3d-design_*`) can be removed with `docker volume rm` if wanted.
 
-## Next: Sprint 11 — AI assistant and recommendations
+## Next: Sprint 12 — Virtual tour with a walking person
 
-- A chat agent in the planner with tools that act on the scene ("replace the sofa with a cheaper
-  grey one", "add a desk by the window"). Every change is a scene diff the user previews (ghosted
-  in 3D) and accepts; responses stream.
-- Recommendations: complete the look, similar items, "fits here" for a selected area, and cheaper
-  alternatives, using product embeddings (pgvector) refreshed when the catalog changes.
-- Prompt-injection tests (product text is untrusted) and a 50-command evaluation set.
-- Reuses the designer's tools (catalog search, stock, fit rules, layout solver) and the AI job and
-  WebSocket infrastructure.
+- Tour mode: a first-person camera at an adjustable 1.60 m eye height, and an optional
+  third-person avatar (1.75 m).
+- A Rapier character controller with collision against walls and furniture: it passes a 70 cm gap
+  and is blocked by a 40 cm one.
+- Doors open on approach.
+- Controls: WASD and mouse on desktop; virtual joystick and look on mobile.
+- Teleport points per room and a minimap from the 2D plan.
+- Click an item to see its product card and add it to the cart.
+- Day and night lighting presets; catalog lights emit light.
+- "Start tour" from the planner and from shared links; screenshot capture.

@@ -63,7 +63,8 @@
       "room": "Room",
       "door": "Door",
       "window": "Window",
-      "measure": "Measure"
+      "measure": "Measure",
+      "fits": "What fits here?"
     },
     "hints": {
       "select": "Click a wall, door, window or room to edit it. Drag corners to move them. Drag empty space to pan; scroll to zoom.",
@@ -71,7 +72,8 @@
       "room": "Drag to draw a rectangular room.",
       "door": "Click a wall to add a door.",
       "window": "Click a wall to add a window.",
-      "measure": "Click two points to measure a distance."
+      "measure": "Click two points to measure a distance.",
+      "fits": "Drag a rectangle over an empty area to see products that fit there"
     },
     "undo": "Undo",
     "redo": "Redo",
@@ -156,7 +158,8 @@
       "plan": "Plan",
       "products": "Products",
       "summary": "Summary",
-      "mine": "My items"
+      "mine": "My items",
+      "assistant": "Assistant"
     },
     "searchProducts": "Search products",
     "category": "Category",
@@ -521,6 +524,90 @@
         "rateLimited": "You have started many AI jobs this hour. Try again later.",
         "generic": "Something went wrong. Try again.",
         "alreadyAccepted": "A design from this run was already added."
+      }
+    },
+    "budget": {
+      "label": "Budget (AED)",
+      "placeholder": "e.g. 15000",
+      "over": "{amount} over budget",
+      "left": "{amount} left"
+    },
+    "assistant": {
+      "title": "Design assistant",
+      "intro": "Ask for a change in your own words. You see every change on the plan first and decide whether to apply it.",
+      "examples": {
+        "cheaper": "Replace the sofa with a cheaper grey one",
+        "desk": "Add a desk by the window",
+        "minimal": "Make it more minimal",
+        "corner": "What fits in the free corner?"
+      },
+      "ops": {
+        "add": "Add",
+        "remove": "Remove",
+        "replace": "Replace",
+        "move": "Move"
+      },
+      "apply": "Apply",
+      "discard": "Discard",
+      "applied": "Applied — undo with Ctrl+Z.",
+      "discarded": "Not applied.",
+      "skipped": "Some suggestions were left out because they did not fit, were sold out or touched locked items.",
+      "thinking": "Thinking…",
+      "tools": {
+        "describe_design": "Reading your design…",
+        "search_products": "Searching the catalog…",
+        "add_item": "Placing an item…",
+        "replace_item": "Swapping an item…",
+        "remove_item": "Removing an item…",
+        "move_item": "Moving an item…"
+      },
+      "previewNote": "Highlighted in green: the proposed changes. Apply or discard them to keep editing.",
+      "input": "Message to the assistant",
+      "placeholder": "e.g. add a rug under the coffee table",
+      "send": "Send",
+      "failed": "The assistant could not answer. Try again.",
+      "rateLimited": "You have sent many messages. Try again in a while.",
+      "saveFirst": "Your design could not be saved. Try again."
+    },
+    "recs": {
+      "similar": "Similar",
+      "cheaper": "Cheaper",
+      "loading": "Loading suggestions",
+      "none": "No alternatives found.",
+      "swap": "Swap",
+      "add": "Add",
+      "completeTitle": "Complete the look",
+      "suggest": "Suggest",
+      "failed": "Suggestions are unavailable right now.",
+      "complete": "This room already has the essentials.",
+      "fitsTitle": "Fits here",
+      "close": "Close",
+      "nothingFits": "Nothing in the catalog fits this area with clearance. Try a larger area.",
+      "kinds": {
+        "sofa": "Sofa",
+        "coffee_table": "Coffee table",
+        "rug": "Rug",
+        "tv_unit": "TV unit",
+        "armchair": "Armchair",
+        "floor_lamp": "Floor lamp",
+        "side_table": "Side table",
+        "plant": "Plant",
+        "pendant": "Ceiling light",
+        "wall_art": "Wall art",
+        "bed": "Bed",
+        "nightstand": "Bedside table",
+        "wardrobe": "Wardrobe",
+        "chest": "Chest of drawers",
+        "mirror": "Mirror",
+        "kids_bed": "Kids bed",
+        "kids_desk": "Kids desk",
+        "bookcase": "Bookcase",
+        "dining_table": "Dining table",
+        "dining_chair": "Dining chair",
+        "sideboard": "Sideboard",
+        "desk": "Desk",
+        "desk_chair": "Desk chair",
+        "bench": "Bench"
       }
     }
   },

@@ -10,6 +10,13 @@ export abstract class DesignerClient {
     onProgress: (stage: string, progress: number) => Promise<void> | void,
     signal: AbortSignal,
   ): Promise<Record<string, unknown>>;
+
+  /** One planner chat turn; `onEvent` receives reply text deltas and tool steps as they come. */
+  abstract assistant(
+    request: Record<string, unknown>,
+    onEvent: (event: { type: "delta"; text: string } | { type: "tool"; name: string }) => void,
+    signal: AbortSignal,
+  ): Promise<Record<string, unknown>>;
 }
 
 @Injectable()
@@ -36,5 +43,20 @@ export class HttpDesignerClient extends DesignerClient {
     });
     if (!res.ok || !res.body) throw new Error(`AI service responded ${res.status}`);
     return readStream(res.body, onProgress);
+  }
+
+  async assistant(
+    request: Record<string, unknown>,
+    onEvent: (event: { type: "delta"; text: string } | { type: "tool"; name: string }) => void,
+    signal: AbortSignal,
+  ): Promise<Record<string, unknown>> {
+    const res = await fetch(`${this.baseUrl}/internal/assistant`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${this.token}`, "content-type": "application/json" },
+      body: JSON.stringify(request),
+      signal,
+    });
+    if (!res.ok || !res.body) throw new Error(`AI service responded ${res.status}`);
+    return readStream(res.body, () => {}, onEvent);
   }
 }

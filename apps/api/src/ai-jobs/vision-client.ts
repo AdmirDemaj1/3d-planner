@@ -5,6 +5,8 @@ import type { Env } from "../config/env.js";
 /** One line of the vision service's NDJSON stream. */
 export type VisionEvent =
   | { type: "progress"; stage: string; progress: number }
+  | { type: "delta"; text: string }
+  | { type: "tool"; name: string }
   | { type: "result"; result: Record<string, unknown> }
   | { type: "error"; code: string; message: string };
 
@@ -95,6 +97,7 @@ export class HttpVisionClient extends VisionClient {
 export async function readStream(
   body: ReadableStream<Uint8Array>,
   onProgress: (stage: string, progress: number) => Promise<void> | void,
+  onEvent?: (event: { type: "delta"; text: string } | { type: "tool"; name: string }) => void,
 ): Promise<Record<string, unknown>> {
   const decoder = new TextDecoder();
   let buffer = "";
@@ -107,6 +110,7 @@ export async function readStream(
       if (!line) continue;
       const event = JSON.parse(line) as VisionEvent;
       if (event.type === "progress") await onProgress(event.stage, event.progress);
+      else if (event.type === "delta" || event.type === "tool") onEvent?.(event);
       else if (event.type === "result") return event.result;
       else if (event.type === "error") throw new VisionInputError(event.code, event.message);
     }

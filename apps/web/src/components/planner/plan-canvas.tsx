@@ -112,7 +112,20 @@ function sceneBounds(
 export function PlanCanvas() {
   const t = useTranslations("planner");
   const locale = useLocale();
-  const { scene, tool, selection, unit, wallThickness, readOnly } = usePlanner();
+  const {
+    scene: current,
+    tool,
+    selection,
+    unit,
+    wallThickness,
+    readOnly: storeReadOnly,
+    preview,
+    fitsArea,
+  } = usePlanner();
+  // While a proposed change is previewed, show it (read-only) with the changed items in green.
+  const scene = preview?.scene ?? current;
+  const readOnly = storeReadOnly || !!preview;
+  const changed = useMemo(() => new Set(preview?.changed ?? []), [preview]);
   const variants = useCatalog((s) => s.variants);
   const sizes = useMemo(() => sizeOf(variants), [variants]);
   const floor = scene.floors[0];
@@ -390,6 +403,10 @@ export function PlanCanvas() {
       case "room":
         setRoomStart(snap(raw, null, true));
         return;
+      case "fits":
+        // "Find what fits": drag a free area; suggestions appear in the side panel.
+        setRoomStart(roundPoint(raw));
+        return;
       case "door":
       case "window":
         if (openingPreview) {
@@ -460,6 +477,19 @@ export function PlanCanvas() {
     if (dragVertex) {
       planner.dispatch({ type: "moveVertex", from: dragVertex.from, to: dragVertex.to });
       setDragVertex(null);
+    }
+    if (tool === "fits" && roomStart && pointer) {
+      const [x0, z0] = roomStart;
+      const [x1, z1] = pointer;
+      if (Math.abs(x1 - x0) >= 200 && Math.abs(z1 - z0) >= 200) {
+        planner.setFitsArea({
+          x0: Math.round(Math.min(x0, x1)),
+          z0: Math.round(Math.min(z0, z1)),
+          x1: Math.round(Math.max(x0, x1)),
+          z1: Math.round(Math.max(z0, z1)),
+        });
+      }
+      setRoomStart(null);
     }
     if (tool === "room" && roomStart && pointer) {
       const [x0, z0] = roomStart;
@@ -758,8 +788,16 @@ export function PlanCanvas() {
                           : "#ffffff"
                     }
                     opacity={s.placement === "ceiling" ? 0.5 : 1}
-                    stroke={warn ? "#c2410c" : selected ? COLORS.accent : "#8a8178"}
-                    strokeWidth={warn || selected ? 2.5 : 1.2}
+                    stroke={
+                      changed.has(item.id)
+                        ? "#16a34a"
+                        : warn
+                          ? "#c2410c"
+                          : selected
+                            ? COLORS.accent
+                            : "#8a8178"
+                    }
+                    strokeWidth={warn || selected || changed.has(item.id) ? 2.5 : 1.2}
                     strokeScaleEnabled={false}
                     dash={s.placement === "ceiling" ? [6, 4] : undefined}
                   />
@@ -925,6 +963,27 @@ export function PlanCanvas() {
               stroke={COLORS.accent}
               strokeWidth={1.5}
               strokeScaleEnabled={false}
+            />
+          ) : null}
+          {tool === "fits" && (roomStart && pointer ? true : fitsArea) ? (
+            <Rect
+              x={roomStart && pointer ? Math.min(roomStart[0], pointer[0]) : fitsArea!.x0}
+              y={roomStart && pointer ? Math.min(roomStart[1], pointer[1]) : fitsArea!.z0}
+              width={
+                roomStart && pointer
+                  ? Math.abs(pointer[0] - roomStart[0])
+                  : fitsArea!.x1 - fitsArea!.x0
+              }
+              height={
+                roomStart && pointer
+                  ? Math.abs(pointer[1] - roomStart[1])
+                  : fitsArea!.z1 - fitsArea!.z0
+              }
+              fill="rgba(22,163,74,0.12)"
+              stroke="#16a34a"
+              strokeWidth={2}
+              strokeScaleEnabled={false}
+              dash={[8, 6]}
             />
           ) : null}
           {tool === "room" && roomStart && pointer ? (

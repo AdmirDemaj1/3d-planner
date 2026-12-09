@@ -4977,6 +4977,56 @@
         ]
       }
     },
+    "/v1/ai-jobs/chat": {
+      "post": {
+        "operationId": "createChatMessage",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatMessageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiJobDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Per-user hourly chat limit reached"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Send a planner chat message; the reply streams on /v1/ws, changes come as a diff",
+        "tags": [
+          "ai jobs"
+        ]
+      }
+    },
     "/v1/ai-jobs/{id}/accept-design": {
       "post": {
         "operationId": "acceptDesignProposal",
@@ -5554,6 +5604,174 @@
         "summary": "The item's photo (owner only)",
         "tags": [
           "my items"
+        ]
+      }
+    },
+    "/v1/recommendations/similar": {
+      "get": {
+        "operationId": "similarProducts",
+        "parameters": [
+          {
+            "name": "variantId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RecItemDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Products like this one (in stock)",
+        "tags": [
+          "recommendations"
+        ]
+      }
+    },
+    "/v1/recommendations/cheaper": {
+      "get": {
+        "operationId": "cheaperAlternatives",
+        "parameters": [
+          {
+            "name": "variantId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RecItemDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Cheaper alternatives of the same kind",
+        "tags": [
+          "recommendations"
+        ]
+      }
+    },
+    "/v1/recommendations/complete-the-look": {
+      "post": {
+        "operationId": "completeTheLook",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompleteLookDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LookGroupDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "What the room is missing, matched to its style",
+        "tags": [
+          "recommendations"
+        ]
+      }
+    },
+    "/v1/recommendations/fits-here": {
+      "post": {
+        "operationId": "fitsHere",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FitsHereDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RecItemDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Products that fit a free area of the plan (fit rules checked)",
+        "tags": [
+          "recommendations"
         ]
       }
     }
@@ -9044,6 +9262,40 @@
           "budgetMaxMinor"
         ]
       },
+      "ChatMessageDto": {
+        "type": "object",
+        "properties": {
+          "designId": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string",
+            "example": "Replace the sofa with a cheaper grey one"
+          },
+          "history": {
+            "type": "array",
+            "description": "Earlier turns: [{role: user|assistant, text}] (last 20)",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "selection": {
+            "type": "object",
+            "description": "{kind: item|room, id}",
+            "additionalProperties": true,
+            "nullable": true
+          },
+          "budgetMaxMinor": {
+            "type": "number",
+            "description": "The shopper's budget (minor units), for advice"
+          }
+        },
+        "required": [
+          "designId",
+          "message"
+        ]
+      },
       "AcceptDesignDto": {
         "type": "object",
         "properties": {
@@ -9314,6 +9566,154 @@
             "nullable": true
           }
         }
+      },
+      "RecItemDto": {
+        "type": "object",
+        "properties": {
+          "variantId": {
+            "type": "string"
+          },
+          "productId": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "titleEn": {
+            "type": "string"
+          },
+          "titleAr": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "nullable": true
+          },
+          "priceMinor": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "widthMm": {
+            "type": "number"
+          },
+          "depthMm": {
+            "type": "number"
+          },
+          "heightMm": {
+            "type": "number"
+          },
+          "similarity": {
+            "type": "number",
+            "description": "0–1, higher is more alike"
+          },
+          "pos": {
+            "description": "fits-here: where to put it [x, y, z] mm",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "rotY": {
+            "type": "number",
+            "description": "fits-here: rotation (degrees)"
+          }
+        },
+        "required": [
+          "variantId",
+          "productId",
+          "slug",
+          "titleEn",
+          "titleAr",
+          "kind",
+          "priceMinor",
+          "currency",
+          "widthMm",
+          "depthMm",
+          "heightMm",
+          "similarity"
+        ]
+      },
+      "CompleteLookDto": {
+        "type": "object",
+        "properties": {
+          "designId": {
+            "type": "string"
+          },
+          "roomId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "designId",
+          "roomId"
+        ]
+      },
+      "LookGroupDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecItemDto"
+            }
+          }
+        },
+        "required": [
+          "kind",
+          "items"
+        ]
+      },
+      "AreaDto": {
+        "type": "object",
+        "properties": {
+          "x0": {
+            "type": "number"
+          },
+          "z0": {
+            "type": "number"
+          },
+          "x1": {
+            "type": "number"
+          },
+          "z1": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "x0",
+          "z0",
+          "x1",
+          "z1"
+        ]
+      },
+      "FitsHereDto": {
+        "type": "object",
+        "properties": {
+          "designId": {
+            "type": "string"
+          },
+          "area": {
+            "description": "Free area on the plan (mm)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AreaDto"
+              }
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "description": "Only this kind (e.g. armchair)"
+          }
+        },
+        "required": [
+          "designId",
+          "area"
+        ]
       }
     }
   }

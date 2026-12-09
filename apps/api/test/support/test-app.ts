@@ -125,6 +125,16 @@ export class FakeDesignerClient extends DesignerClient {
     await onProgress("layout", 0.5);
     return this.answer(request);
   }
+  chatAnswer: (request: Record<string, unknown>) => Record<string, unknown> = () => ({});
+  async assistant(
+    request: Record<string, unknown>,
+    onEvent: (event: { type: "delta"; text: string } | { type: "tool"; name: string }) => void,
+  ): Promise<Record<string, unknown>> {
+    this.requests.push(request);
+    onEvent({ type: "tool", name: "search_products" });
+    onEvent({ type: "delta", text: "Done: " });
+    return this.chatAnswer(request);
+  }
 }
 
 /** In-memory object storage. */
