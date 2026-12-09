@@ -20,8 +20,76 @@ _Last updated: 2026-12-09 · Plan: [`claude.md`](claude.md)_
 | Sprint 8 — Floor plan upload and recognition   | Done. Branch `sprint-8/plan-recognition`.                                             |
 | Sprint 9 — Room photos, shoppers' own items    | Done. Branch `sprint-9/photos-own-items`.                                             |
 | Sprint 10 — AI design agent                    | Done. Branch `sprint-10/ai-designer`.                                                 |
-| **Sprint 11 — AI assistant, recommendations**  | **Done and verified locally.** Branch `sprint-11/assistant-recs`.                     |
-| Sprints 12–14                                  | Not started                                                                           |
+| Sprint 11 — AI assistant, recommendations  | Done. Branch `sprint-11/assistant-recs`.                     |
+| **Sprint 12 — Virtual tour**                   | **Done and verified locally.** Branch `sprint-12/virtual-tour`.                       |
+| Sprints 13–14                                  | Not started                                                                           |
+
+---
+
+## Sprint 12 — what was built
+
+([ADR 0017](docs/adr/0017-virtual-tour.md))
+
+### 3D (`apps/web`)
+
+- **Physics** (`src/tour/physics.ts`, Rapier in WebAssembly): the person is a 1.75 m × 50 cm
+  capsule moved by Rapier's kinematic character controller, sliding along obstacles. Colliders
+  come from the scene:
+  - wall pieces: doorways open, the wall under a window solid
+  - every item as an oriented box at its true size
+  - rugs and pieces above head height are skipped
+- Teleports go to the nearest free spot. The third-person camera stays in front of walls (ray
+  cast).
+- **Tour view** (`/planner/{designId}/tour`; shared links: `/s/{token}/tour`, no sign-in):
+  - first-person camera at an adjustable eye height (1.20–1.95 m, default 1.60)
+  - **third-person 1.75 m figure** with a walk cycle driven by speed
+  - controls: WASD or the arrow keys, Q/E to turn, drag to look, Shift to run; on touch, a
+    **virtual joystick** and drag to look
+  - **doors swing or slide open** as the person approaches
+  - **teleport buttons** per room and a **minimap** from the plan (click a room to go there)
+- **Click an item** to open its product card: size, price, **Add to cart**, product link. Own
+  items show "not for sale".
+- **Day / evening / night** presets: a sun with shadows by day.
+  - **Catalog lights emit light** (lighting category: pendants and lamps).
+  - Rooms without a lamp get a ceiling light.
+  - Window glass takes the sky colour.
+- **Screenshot** (PNG download). On touch devices: no shadow maps or MSAA, and a lower pixel
+  ratio. `?fps=1` shows the frame rate.
+- **Start tour** in the editor (saves first) and on shared designs.
+- The 3D view and the tour share the wall builder (`planner/wall-pieces.ts`) and the
+  room and item meshes.
+- English and Arabic strings.
+
+### Fixes along the way
+
+- With gravity, the capsule settled a few millimetres into the ground slab and the controller
+  stalled on some frames. A home is one flat level, so the person now moves horizontally only.
+- Night was pitch black in rooms without a catalog lamp; those rooms now get a ceiling light.
+
+### Sprint 12 acceptance criteria
+
+| Criterion                                                        | Status                                                                                                                                                                                             |
+| ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The person cannot pass through walls or furniture                | ✅ Unit tests (walls with sliding, window walls, a rotated sofa) and the e2e test: walking into a wall stops at its face minus the body radius; boxes stop the person                                      |
+| Passes a 70 cm gap between furniture, blocked by a 40 cm gap      | ✅ Unit tests (70 cm passes centred and off-centre; 40 cm blocked at the entrance) and the e2e test on the real page with the keyboard                                                                |
+| 30+ fps on a recent mid-range phone for a 3-room apartment         | ⚠️ Not measurable headless (software WebGL). Touch quality settings are in place and `?fps=1` shows the rate, so it needs a manual check on a phone, like Sprint 7's 60 fps                         |
+
+### Verification (2026-12-09)
+
+| Check                                                                          | Result                         |
+| ------------------------------------------------------------------------------ | ------------------------------ |
+| `pnpm format:check`, `lint`, `typecheck`, `test`                               | ✅                             |
+| Tour physics (Vitest, real Rapier)                                             | ✅ 9 passed                    |
+| geometry / scene-schema / web unit / api                                       | ✅ 67 / 18 / 52 / 137 passed   |
+| Web shell Playwright                                                           | ✅ 20 passed                   |
+| Full-stack Playwright (Sprints 1, 2, 4–12, with real Claude), **repeated 3×** | ✅ 87 / 90: every Sprint 1–12 test except the Sprint 2 catalog test, which fails on an in-progress admin product-form change outside this sprint |
+
+### Notes
+
+- One level only: stairs and multi-floor tours wait until the planner edits more than one floor.
+  A rigged avatar model is optional (Q23).
+- Demo products have no 3D models yet, so they show as boxes at their exact size, as in the
+  planner.
 
 ---
 
@@ -1110,15 +1178,18 @@ Found by repeating the full-stack suite:
 - Local machine note: an early compose run used the project name `3d-design`. Its unused Docker
   volumes (`3d-design_*`) can be removed with `docker volume rm` if wanted.
 
-## Next: Sprint 12 — Virtual tour with a walking person
+## Next: Sprint 13 — Realism, performance and sharing
 
-- Tour mode: a first-person camera at an adjustable 1.60 m eye height, and an optional
-  third-person avatar (1.75 m).
-- A Rapier character controller with collision against walls and furniture: it passes a 70 cm gap
-  and is blocked by a 40 cm one.
-- Doors open on approach.
-- Controls: WASD and mouse on desktop; virtual joystick and look on mobile.
-- Teleport points per room and a minimap from the 2D plan.
-- Click an item to see its product card and add it to the cart.
-- Day and night lighting presets; catalog lights emit light.
-- "Start tour" from the planner and from shared links; screenshot capture.
+- Realism:
+  - PBR material standards for products (documented)
+  - soft shadows, ambient occlusion and tone mapping
+  - optional baked lighting
+  - instancing for repeated items, texture streaming
+  - quality presets chosen by device
+- Public share pages for designs and tours, with Open Graph images.
+- Duplicate a design, saved favourites, design history and restore.
+- Optional: server-side HD renders; AR quick look for a single product.
+- Acceptance:
+  - a 3-room design loads in under 6 s on 4G
+  - realism signed off on 10 reference scenes
+  - shared links open without signing in

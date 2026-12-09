@@ -609,7 +609,8 @@
         "desk_chair": "Desk chair",
         "bench": "Bench"
       }
-    }
+    },
+    "startTour": "Start tour"
   },
   "vendor": {
     "title": "Vendor portal",
@@ -1098,5 +1099,38 @@
       "cancelled": "Cancel order",
       "refund": "Record refund"
     }
+  },
+  "tour": {
+    "title": "Virtual tour",
+    "loading": "Loading the tour…",
+    "failed": "The tour could not start in this browser (WebGL and WebAssembly are needed).",
+    "notFound": "This design was not found.",
+    "backToEditor": "← Back to the editor",
+    "backToDesign": "← Back to the design",
+    "view": "View",
+    "modes": {
+      "first": "First person",
+      "third": "Third person"
+    },
+    "lighting": "Lighting",
+    "lights": {
+      "day": "Day",
+      "evening": "Evening",
+      "night": "Night"
+    },
+    "eyeHeight": "Eye height",
+    "screenshot": "Screenshot",
+    "canvasLabel": "Virtual tour of the home: walk with the keyboard or the joystick, drag to look around",
+    "helpKeys": "W A S D or arrow keys to walk · drag to look · Shift to run · click a piece of furniture",
+    "helpTouch": "Joystick to walk · drag to look · tap a piece of furniture",
+    "rooms": "Go to room",
+    "itemCard": "Product",
+    "close": "Close",
+    "addToCart": "Add to cart",
+    "soldOut": "Sold out",
+    "viewProduct": "View product",
+    "added": "Added to your cart.",
+    "viewCart": "View cart",
+    "addFailed": "Could not add it to the cart."
   }
 }

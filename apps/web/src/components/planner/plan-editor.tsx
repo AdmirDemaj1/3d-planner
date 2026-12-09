@@ -6,6 +6,7 @@ import type { DoorSwing, RoomType, Scene } from "@homecraft/scene-schema";
 import {
   Box,
   DoorOpen,
+  Footprints,
   Hand,
   LayoutGrid,
   PanelTop,
@@ -19,7 +20,7 @@ import {
 import { useTranslations } from "next-intl";
 import dynamic from "next/dynamic";
 import { type FormEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
-import { Link } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import type { Command } from "@/planner/commands";
 import { type Tool, type ViewMode, planner, usePlanner } from "@/planner/store";
 import { fromDisplay, toDisplay } from "@/planner/units";
@@ -336,6 +337,7 @@ export function PlanEditor({
   designId = null,
   readOnly = false,
   backLabel,
+  tourHref,
 }: {
   initialScene: Scene;
   title: string;
@@ -346,8 +348,11 @@ export function PlanEditor({
   /** Shared links: view and measure only. */
   readOnly?: boolean;
   backLabel?: string;
+  /** "Start tour" opens this (the design's or the shared link's tour). */
+  tourHref?: string;
 }) {
   const t = useTranslations("planner");
+  const router = useRouter();
   const { tool, unit, canUndo, canRedo, version, wallThickness, view, selection, fitsArea } =
     usePlanner();
   const [saveState, setSaveState] = useState<SaveState>("saved");
@@ -496,6 +501,22 @@ export function PlanEditor({
         <h1 className="me-auto truncate font-semibold" data-testid="editor-title">
           {title}
         </h1>
+        {tourHref ? (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={async () => {
+              // The tour shows the saved design: save pending edits first.
+              await flushNow();
+              const room = selection?.kind === "room" ? `?room=${selection.id}` : "";
+              router.push(`${tourHref}${room}`);
+            }}
+            data-testid="start-tour"
+          >
+            <Footprints aria-hidden className="size-4" />
+            {t("startTour")}
+          </Button>
+        ) : null}
         {designId && !readOnly ? (
           <Link
             href={`/planner/${designId}/ai${selection?.kind === "room" ? `?room=${selection.id}` : ""}`}

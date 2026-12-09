@@ -2,7 +2,7 @@
 
 import { Detailed, Line, OrbitControls, useGLTF } from "@react-three/drei";
 import { Canvas, type ThreeEvent, useFrame, useThree } from "@react-three/fiber";
-import { formatLength, itemFootprint, mmToM, mToMm, wallLength } from "@homecraft/geometry";
+import { formatLength, itemFootprint, mmToM, mToMm } from "@homecraft/geometry";
 import type { Floor, PlacedItem, Scene } from "@homecraft/scene-schema";
 import { useTranslations } from "next-intl";
 import { Component, type ReactNode, Suspense, useEffect, useMemo, useRef, useState } from "react";
@@ -16,70 +16,15 @@ import {
   parseOwnItem,
 } from "@/planner/actions";
 import { type PlannerVariant, sizeOf, useCatalog } from "@/planner/catalog";
-import { floorColour, wallColour } from "@/planner/materials";
+import { floorColour } from "@/planner/materials";
+import { type WallPiece, wallPieces } from "@/planner/wall-pieces";
 import { placeItem } from "@/planner/placement";
 import { planner, usePlanner } from "@/planner/store";
 
 type Vec3 = [number, number, number];
 
-/** Wall pieces: a wall is split into boxes around its openings (no CSG needed). */
-interface WallPiece {
-  key: string;
-  /** centre in metres */
-  centre: Vec3;
-  size: Vec3; // length, height, thickness (m)
-  rotY: number;
-  colour: string;
-  wallId: string;
-  /** bottom and top in mm (for the cutaway) */
-  y0: number;
-  y1: number;
-}
-
 /** Walls lower to this height when they stand between the camera and the plan (dollhouse view). */
 const CUTAWAY_MM = 300;
-
-function wallPieces(floor: Floor): WallPiece[] {
-  const pieces: WallPiece[] = [];
-  for (const w of floor.walls) {
-    const len = wallLength(w);
-    const height = w.height ?? floor.ceilingHeight;
-    const dir = [(w.b[0] - w.a[0]) / len, (w.b[1] - w.a[1]) / len];
-    const angle = -Math.atan2(w.b[1] - w.a[1], w.b[0] - w.a[0]);
-    const colour = wallColour(w.material);
-    const add = (from: number, to: number, y0: number, y1: number, k: string) => {
-      if (to - from < 1 || y1 - y0 < 1) return;
-      const mid = (from + to) / 2;
-      pieces.push({
-        key: `${w.id}-${k}`,
-        centre: [
-          mmToM(w.a[0] + dir[0]! * mid),
-          mmToM((y0 + y1) / 2),
-          mmToM(w.a[1] + dir[1]! * mid),
-        ],
-        size: [mmToM(to - from), mmToM(y1 - y0), mmToM(w.thickness)],
-        rotY: angle,
-        colour,
-        wallId: w.id,
-        y0,
-        y1,
-      });
-    };
-    const openings = floor.openings
-      .filter((o) => o.wallId === w.id)
-      .sort((a, b) => a.offset - b.offset);
-    let cursor = 0;
-    openings.forEach((o, i) => {
-      add(cursor, o.offset, 0, height, `s${i}`);
-      const sill = o.type === "window" ? (o.sillHeight ?? 0) : 0;
-      add(o.offset, o.offset + o.width, 0, sill, `b${i}`); // below a window
-      add(o.offset, o.offset + o.width, sill + o.height, height, `t${i}`); // lintel
-      cursor = o.offset + o.width;
-    });
-    add(cursor, len, 0, height, "end");
-  }
-  return pieces;
-}
 
 /**
  * Wall meshes with a cutaway: a wall whose line separates the camera from the plan's centre is cut
@@ -145,7 +90,7 @@ function roomShape(polygon: readonly (readonly [number, number])[], flipZ: boole
   return shape;
 }
 
-function Room({
+export function Room({
   polygon,
   material,
   ceiling,
@@ -190,7 +135,7 @@ function Box({ v, opacity = 1 }: { v: Renderable; opacity?: number }) {
 }
 
 /** What the 3D view needs to draw an item: its size, model (catalog items) and colour. */
-interface Renderable {
+export interface Renderable {
   widthMm: number;
   depthMm: number;
   heightMm: number;
@@ -199,7 +144,10 @@ interface Renderable {
 }
 
 /** Catalog items use their variant; the shopper's own items are boxes at their exact size. */
-function renderable(item: PlacedItem, variants: Record<string, PlannerVariant>): Renderable | null {
+export function renderable(
+  item: PlacedItem,
+  variants: Record<string, PlannerVariant>,
+): Renderable | null {
   if (item.custom) {
     const c = item.custom;
     return {
@@ -230,7 +178,7 @@ class Fallback extends Component<
 }
 
 /** Model with levels of detail (LOD0 near, LOD2 far); a box at the exact size until it loads. */
-function ItemModel({ v }: { v: Renderable }) {
+export function ItemModel({ v }: { v: Renderable }) {
   const box = <Box v={v} />;
   if (v.modelUrls.length === 0) return box;
   const urls = v.modelUrls.map((u) => `${API_URL}${u}`);

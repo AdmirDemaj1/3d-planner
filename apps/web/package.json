@@ -15,6 +15,7 @@
     "test:e2e:stack": "E2E_STACK=1 playwright test"
   },
   "dependencies": {
+    "@dimforge/rapier3d-compat": "0.21.0",
     "@homecraft/api-client": "workspace:*",
     "@homecraft/geometry": "workspace:*",
     "@homecraft/scene-schema": "workspace:*",

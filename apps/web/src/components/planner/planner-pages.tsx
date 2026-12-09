@@ -318,6 +318,7 @@ function DesignEditor({ id }: { id: string }) {
       backHref="/planner"
       save={save}
       designId={id}
+      tourHref={`/planner/${id}/tour`}
     />
   );
 }
@@ -521,6 +522,7 @@ export function SharedDesignPage({ token }: { token: string }) {
       backHref="/"
       backLabel={t("backToStore")}
       readOnly
+      tourHref={`/s/${token}/tour`}
     />
   );
 }
