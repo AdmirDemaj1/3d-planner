@@ -20,6 +20,11 @@ export const envSchema = z.object({
   AI_SERVICE_TOKEN: z.string().min(32, "AI_SERVICE_TOKEN must be at least 32 characters"),
   /** Python vision service (floor plan recognition). Same service token as the AI service. */
   VISION_SERVICE_URL: z.url().default("http://localhost:8001"),
+  /** Seed the house vendor's demo catalog on startup (local development and demos). */
+  SEED_DEMO_CATALOG: z
+    .enum(["true", "false"])
+    .optional()
+    .transform((v) => (v ?? (process.env["NODE_ENV"] === "test" ? "false" : "true")) === "true"),
   /** AI jobs each user may start per hour (all types). */
   AI_JOBS_PER_HOUR: z.coerce.number().int().positive().default(20),
   /** Hard limit for one attempt of an AI job, in seconds. */

@@ -21,6 +21,91 @@ _Last updated: 2026-12-08 · Plan: [`claude.md`](claude.md)_
 
 ---
 
+## Sprint 10 — what was built
+
+([ADR 0015](docs/adr/0015-ai-designer.md))
+
+### AI (`services/ai/designer`)
+
+- **LangGraph Designer graph**: brief → plan → select → layout → critic (retry up to 2 times) →
+  explain.
+  - **Brief agent** (Claude, structured output, fixed vocabularies; notes treated as data).
+  - **Planner**: slots per room type and size, with must-haves and their anchors.
+  - **Catalog agent**: the tools `search_products` and `check_stock`, plus style matching.
+  - **Budget optimiser**: three tiers inside the shopper's budget range.
+  - **OR-Tools CP-SAT layout solver**: furniture placed as groups against walls or free-standing,
+    clear of door swings, walkways, windows (tall pieces) and the shopper's own items.
+  - **Critic**: retries with smaller pieces when a required one does not fit.
+  - **Explain** (Claude): a rationale per proposal and a "why this item" reason per piece.
+- `fit.py` mirrors `packages/geometry` `checkFit`, checked against a shared fixture that covers
+  every warning code. Proposals are re-checked before they are returned.
+- Without a key, everything runs deterministically with the same guarantees (templated reasons).
+- `POST /internal/design` (NDJSON progress). 29 pytest tests; ruff and mypy (strict) pass.
+- `evals/designer.py`: 20 rooms, CI-gated.
+
+### BE (`apps/api`)
+
+- **Demo catalog**: 70 products with styles, colours, materials, exact sizes, AED prices and
+  stock, seeded on startup (off in tests). The evaluation uses the same file.
+- `POST /v1/ai-jobs/design` (design, room, brief, budget), migration `0010` (job input). The
+  worker sends:
+  - the room polygon, walls and openings
+  - **the items already in the room, which stay**
+  - every published, in-stock product
+- **Validation before saving**:
+  - real, published products in stock
+  - prices from the database, total within budget
+  - the **TypeScript fit rules**
+  - unknown items removed; failing proposals never saved
+- Proposals are saved as designs with status `ai_proposal`, so they can be previewed in 3D.
+- `POST /v1/ai-jobs/{id}/accept-design`:
+  - adds the pieces to the shopper's design (revision check)
+  - removes the proposals
+  - works once per job
+- Cost is stored per job; the per-user hourly limit applies.
+- 2 new integration tests (134 API tests in total).
+
+### FE (`apps/web`)
+
+- **Design with AI** button in the editor opens `/planner/{designId}/ai`.
+- **Wizard**: room, room use, styles, colours, must-haves and things to leave out (chips), budget
+  range, notes.
+- **Live progress** for each agent step.
+- **Three proposals side by side in 3D** (the 3D view previews any scene, framed on the room).
+  Each shows its price, rationale and an item list with **"why this item"**. A note appears when a
+  higher tier has nothing different to offer.
+- **Use this design**: confirm, then the pieces are added; you are back in the editor to change
+  anything.
+- English and Arabic strings.
+
+### Sprint 10 acceptance criteria
+
+| Criterion                                                                  | Status                                                                                                                     |
+| -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| For 20 test rooms, 100 % of AI designs have no collisions or blocked doors | ✅ 60 / 60 proposals clean (`evals/designer.py`, shared fit rules), and checked again by the API with the TypeScript rules |
+| Every item is in stock                                                     | ✅ 0 proposals with stock problems (eval) + API check (integration test)                                                   |
+| The total price is within the stated budget                                | ✅ 0 over budget (eval) + API recomputes totals from database prices (integration test)                                    |
+| Median job time under 60 s                                                 | ✅ 0.24 s without the LLM; **15.4 s with Claude** in the local stack (2 calls, about $0.04 per job)                        |
+
+### Verification (2026-12-09)
+
+| Check                                                                         | Result                                                    |
+| ----------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `pnpm format:check`, `lint`, `typecheck`, `test`, `build`                     | ✅                                                        |
+| `services/ai`: ruff, mypy, pytest                                             | ✅ 29 passed                                              |
+| Designer evaluation (20 rooms)                                                | ✅ 0 collisions / stock / budget / missing-piece problems |
+| geometry / scene-schema / web unit / api                                      | ✅ 67 / 18 / 43 / 134 passed                              |
+| Web shell Playwright                                                          | ✅ 20 passed                                              |
+| Full-stack Playwright (Sprints 1, 2, 4–10, with real Claude), **repeated 3×** | ✅ 81/81                                                  |
+
+### Notes
+
+- **Variety depends on the catalog.** With the demo catalog, a narrow style can leave premium
+  equal to balanced; the UI says so.
+- Product embeddings (pgvector) and "similar items" come with Sprint 11.
+
+---
+
 ## Sprint 9 — what was built
 
 ([ADR 0014](docs/adr/0014-room-photos-and-own-items.md)). Added to the plan on 2026-12-09:
@@ -924,14 +1009,13 @@ Found by repeating the full-stack suite:
 - Local machine note: an early compose run used the project name `3d-design`. Its unused Docker
   volumes (`3d-design_*`) can be removed with `docker volume rm` if wanted.
 
-## Next: Sprint 10 — AI design agent
+## Next: Sprint 11 — AI assistant and recommendations
 
-- A LangGraph "Designer" graph (brief, planner, catalog, layout solver, budget, critic) in
-  `services/ai`. It produces 3 designs (budget, balanced, premium) from real in-stock products
-  that fit, with a short reason for each item.
-- It builds on what exists:
-  - `packages/geometry` fit checks (the solver must agree with them)
-  - the room style profile (Sprint 9) and the shopper's own items as fixed obstacles
-  - AI jobs and WebSocket progress (Sprint 8)
-  - designs with status `ai_proposal`
-- Needs the per-user LLM cost limits and the product embeddings (pgvector) for style matching.
+- A chat agent in the planner with tools that act on the scene ("replace the sofa with a cheaper
+  grey one", "add a desk by the window"). Every change is a scene diff the user previews (ghosted
+  in 3D) and accepts; responses stream.
+- Recommendations: complete the look, similar items, "fits here" for a selected area, and cheaper
+  alternatives, using product embeddings (pgvector) refreshed when the catalog changes.
+- Prompt-injection tests (product text is untrusted) and a 50-command evaluation set.
+- Reuses the designer's tools (catalog search, stock, fit rules, layout solver) and the AI job and
+  WebSocket infrastructure.

@@ -20,6 +20,15 @@ class Settings(BaseSettings):
     sentry_traces_sample_rate: float = Field(
         default=0.1, alias="SENTRY_TRACES_SAMPLE_RATE", ge=0, le=1
     )
+    # The designer's agents use Claude when a key is set; without one they fall back to
+    # deterministic rules (the design still fits, is in stock and within budget).
+    anthropic_api_key: SecretStr | None = Field(default=None, alias="ANTHROPIC_API_KEY")
+    designer_llm_model: str = Field(default="claude-opus-5-5", alias="DESIGNER_LLM_MODEL")
+    designer_llm_enabled: bool = Field(default=True, alias="DESIGNER_LLM_ENABLED")
+
+    @property
+    def llm_available(self) -> bool:
+        return self.designer_llm_enabled and self.anthropic_api_key is not None
 
 
 @lru_cache

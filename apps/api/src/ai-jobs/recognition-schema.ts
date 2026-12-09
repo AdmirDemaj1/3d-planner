@@ -190,3 +190,55 @@ export const acceptRoomSchema = z.object({
     .optional(),
 });
 export type AcceptRoom = z.infer<typeof acceptRoomSchema>;
+
+const tier = z.enum(["budget", "balanced", "premium"]);
+
+/** The designer's answer (services/ai), validated before anything is saved (rule 4). */
+export const designResultSchema = z.object({
+  brief: z.object({
+    roomUse: z.string().max(30),
+    styles: z.array(z.string().max(30)).max(10),
+    colours: z.array(z.string().max(30)).max(10),
+    mustHaves: z.array(z.string().max(30)).max(20),
+    avoid: z.array(z.string().max(30)).max(20),
+    budgetMinMinor: z.int().min(0),
+    budgetMaxMinor: z.int().min(0),
+    summary: z.string().max(400),
+  }),
+  proposals: z
+    .array(
+      z.object({
+        tier,
+        title: z.string().max(40),
+        totalMinor: z.int().min(0),
+        rationale: z.string().max(600),
+        warnings: z.array(z.string().max(80)).max(50),
+        items: z
+          .array(
+            z.object({
+              variantId: z.string().min(1).max(64),
+              kind: z.string().max(30),
+              title: z.string().max(200),
+              pos: z.tuple([z.int(), z.int(), z.int()]),
+              rotY: z.number().min(0).max(360),
+              wallId: z.string().max(64).nullable().optional(),
+              priceMinor: z.int().min(0),
+              reason: z.string().max(400),
+            }),
+          )
+          .max(60),
+      }),
+    )
+    .max(3),
+  warnings: z.array(z.string().max(80)).max(50),
+  llm: z
+    .object({
+      model: z.string().max(64),
+      inputTokens: z.int().min(0),
+      outputTokens: z.int().min(0),
+      costUsd: z.number().min(0),
+    })
+    .nullable()
+    .optional(),
+});
+export type DesignResult = z.infer<typeof designResultSchema>;

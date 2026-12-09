@@ -3,7 +3,7 @@
 import { Detailed, Line, OrbitControls, useGLTF } from "@react-three/drei";
 import { Canvas, type ThreeEvent, useFrame, useThree } from "@react-three/fiber";
 import { formatLength, itemFootprint, mmToM, mToMm, wallLength } from "@homecraft/geometry";
-import type { Floor, PlacedItem } from "@homecraft/scene-schema";
+import type { Floor, PlacedItem, Scene } from "@homecraft/scene-schema";
 import { useTranslations } from "next-intl";
 import { Component, type ReactNode, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
@@ -319,9 +319,21 @@ function Probes({ container, fps }: { container: HTMLDivElement | null; fps: boo
   return null;
 }
 
-export function Plan3D() {
+/**
+ * The 3D view. By default it shows and edits the planner's scene; with `scene` it is a read-only
+ * preview of that scene (e.g. comparing AI proposals side by side).
+ */
+export function Plan3D({
+  scene: preview,
+  focusRoomId,
+}: { scene?: Scene; focusRoomId?: string } = {}) {
   const t = useTranslations("planner");
-  const { scene, selection, tool, readOnly, unit } = usePlanner();
+  const store = usePlanner();
+  const scene = preview ?? store.scene;
+  const selection = preview ? null : store.selection;
+  const tool = preview ? "select" : store.tool;
+  const readOnly = preview ? true : store.readOnly;
+  const unit = store.unit;
   const variants = useCatalog((s) => s.variants);
   const sizes = useMemo(() => sizeOf(variants), [variants]);
   const floor = scene.floors[0]!;
@@ -344,8 +356,10 @@ export function Plan3D() {
 
   const pieces = useMemo(() => wallPieces(floor), [floor]);
   const bounds = useMemo(() => {
-    const xs = floor.walls.flatMap((w) => [w.a[0], w.b[0]]);
-    const zs = floor.walls.flatMap((w) => [w.a[1], w.b[1]]);
+    // Frame one room when asked (e.g. an AI proposal), otherwise the whole floor.
+    const room = focusRoomId ? floor.rooms.find((r) => r.id === focusRoomId) : undefined;
+    const xs = room ? room.polygon.map((p) => p[0]) : floor.walls.flatMap((w) => [w.a[0], w.b[0]]);
+    const zs = room ? room.polygon.map((p) => p[1]) : floor.walls.flatMap((w) => [w.a[1], w.b[1]]);
     if (!xs.length) return { cx: 2, cz: 1.5, size: 6 };
     const cx = mmToM((Math.min(...xs) + Math.max(...xs)) / 2);
     const cz = mmToM((Math.min(...zs) + Math.max(...zs)) / 2);
@@ -358,7 +372,7 @@ export function Plan3D() {
         4,
       ),
     };
-  }, [floor.walls]);
+  }, [floor.walls, floor.rooms, focusRoomId]);
 
   /** Item bounding-box corners (mm) for snapping measurements. */
   const corners = useMemo(() => {
@@ -382,6 +396,7 @@ export function Plan3D() {
   const onItemDown = (e: ThreeEvent<PointerEvent>, item: PlacedItem) => {
     if (tool === "measure") return;
     e.stopPropagation();
+    if (preview) return;
     planner.select({ kind: "item", id: item.id });
     if (readOnly || item.locked) return;
     const hit: [number, number] = [mToMm(e.point.x), mToMm(e.point.z)];
@@ -482,7 +497,7 @@ export function Plan3D() {
           near: 0.05,
           far: 200,
         }}
-        onPointerMissed={() => tool === "select" && planner.select(null)}
+        onPointerMissed={() => !preview && tool === "select" && planner.select(null)}
         aria-label={t("view3dLabel")}
       >
         <color attach="background" args={["#e9e6e0"]} />

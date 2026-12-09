@@ -3,7 +3,18 @@
 import { Alert, Button, Field, Input, Select } from "@homecraft/ui";
 import { formatAreaM2, polygonAreaMm2, wallLength } from "@homecraft/geometry";
 import type { DoorSwing, RoomType, Scene } from "@homecraft/scene-schema";
-import { Box, DoorOpen, Hand, PanelTop, Redo2, Ruler, Square, Undo2, Waves } from "lucide-react";
+import {
+  Box,
+  DoorOpen,
+  Hand,
+  PanelTop,
+  Redo2,
+  Ruler,
+  Sparkles,
+  Square,
+  Undo2,
+  Waves,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import dynamic from "next/dynamic";
 import { type FormEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
@@ -477,6 +488,16 @@ export function PlanEditor({
         <h1 className="me-auto truncate font-semibold" data-testid="editor-title">
           {title}
         </h1>
+        {designId && !readOnly ? (
+          <Link
+            href={`/planner/${designId}/ai${selection?.kind === "room" ? `?room=${selection.id}` : ""}`}
+            className="inline-flex h-9 items-center gap-1 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+            data-testid="design-with-ai"
+          >
+            <Sparkles aria-hidden className="size-4" />
+            {t("ai.button")}
+          </Link>
+        ) : null}
         <div role="group" aria-label={t("viewMode")} className="flex gap-1">
           {VIEWS.map((v) => (
             <Button

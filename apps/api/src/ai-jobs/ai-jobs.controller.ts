@@ -29,7 +29,14 @@ import type { Response } from "express";
 import { Authenticated, CurrentUser } from "../auth/decorators.js";
 import type { AuthUser } from "../auth/roles.js";
 import { HomeDto } from "../homes/homes.dto.js";
-import { AcceptPlanDto, AcceptRoomDto, AiJobDto } from "./ai-jobs.dto.js";
+import {
+  AcceptDesignDto,
+  AcceptPlanDto,
+  AcceptRoomDto,
+  AcceptedDesignDto,
+  AiJobDto,
+  CreateDesignJobDto,
+} from "./ai-jobs.dto.js";
 import {
   AiJobsService,
   MAX_PHOTO_BYTES,
@@ -101,6 +108,32 @@ export class AiJobsController {
     @UploadedFiles() files: Express.Multer.File[] | undefined,
   ): Promise<AiJobDto> {
     return this.jobs.createRoomPhotos(user.id, files);
+  }
+
+  @Post("design")
+  @HttpCode(202)
+  @ApiOperation({
+    summary: "Start the AI designer for one room: 3 proposals within the budget",
+    operationId: "createDesignJob",
+  })
+  @ApiAcceptedResponse({ type: AiJobDto })
+  @ApiTooManyRequestsResponse({ description: "Per-user hourly AI job limit reached" })
+  createDesign(@CurrentUser() user: AuthUser, @Body() dto: CreateDesignJobDto): Promise<AiJobDto> {
+    return this.jobs.createDesign(user.id, dto);
+  }
+
+  @Post(":id/accept-design")
+  @ApiOperation({
+    summary: "Add the chosen AI proposal to the design (the others are removed)",
+    operationId: "acceptDesignProposal",
+  })
+  @ApiCreatedResponse({ type: AcceptedDesignDto })
+  acceptDesign(
+    @CurrentUser() user: AuthUser,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() dto: AcceptDesignDto,
+  ): Promise<AcceptedDesignDto> {
+    return this.jobs.acceptDesign(user.id, id, dto);
   }
 
   @Get(":id/photos/:index")

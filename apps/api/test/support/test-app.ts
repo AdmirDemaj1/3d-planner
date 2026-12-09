@@ -22,6 +22,7 @@ import type { AssetJobData } from "@homecraft/jobs";
 import { StorageService } from "../../src/storage/storage.service.js";
 import { type AiJobProcessor, AiJobQueue } from "../../src/ai-jobs/ai-job-queue.js";
 import { VisionClient, VisionInputError } from "../../src/ai-jobs/vision-client.js";
+import { DesignerClient } from "../../src/ai-jobs/designer-client.js";
 
 export const WEB_ORIGIN = "http://localhost:3000";
 export const PASSWORD = "correct horse battery staple";
@@ -112,6 +113,20 @@ export class FakeVisionClient extends VisionClient {
   }
 }
 
+/** Scripted AI designer: records requests; `answer` builds the reply from the request. */
+export class FakeDesignerClient extends DesignerClient {
+  readonly requests: Record<string, unknown>[] = [];
+  answer: (request: Record<string, unknown>) => Record<string, unknown> = () => ({});
+  async design(
+    request: Record<string, unknown>,
+    onProgress: (stage: string, progress: number) => Promise<void> | void,
+  ): Promise<Record<string, unknown>> {
+    this.requests.push(request);
+    await onProgress("layout", 0.5);
+    return this.answer(request);
+  }
+}
+
 /** In-memory object storage. */
 export class FakeStorage {
   readonly objects = new Map<string, { body: Buffer; contentType: string }>();
@@ -169,6 +184,7 @@ export interface TestContext {
   jobs: FakeAssetJobs;
   aiQueue: FakeAiJobQueue;
   vision: FakeVisionClient;
+  designer: FakeDesignerClient;
   search: SearchService;
 }
 
@@ -179,6 +195,7 @@ export async function createTestApp(): Promise<TestContext> {
   const jobs = new FakeAssetJobs();
   const aiQueue = new FakeAiJobQueue();
   const vision = new FakeVisionClient();
+  const designer = new FakeDesignerClient();
 
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(MailService)
@@ -191,6 +208,8 @@ export async function createTestApp(): Promise<TestContext> {
     .useValue(aiQueue)
     .overrideProvider(VisionClient)
     .useValue(vision)
+    .overrideProvider(DesignerClient)
+    .useValue(designer)
     .compile();
 
   // Point the real OAuthService at the local key set.
@@ -210,6 +229,7 @@ export async function createTestApp(): Promise<TestContext> {
     jobs,
     aiQueue,
     vision,
+    designer,
     search: app.get(SearchService),
   };
 }

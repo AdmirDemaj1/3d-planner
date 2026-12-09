@@ -627,6 +627,8 @@ model AiJob {
   inputMime       String?     @map("input_mime")
   /// Object storage key of an output image (e.g. the processed plan the result refers to).
   outputKey       String?     @map("output_key")
+  /// Structured input (e.g. the design brief and target room).
+  input           Json?
   /// Several inputs/outputs (e.g. room photos), in order.
   inputKeys       String[]    @default([]) @map("input_keys")
   outputKeys      String[]    @default([]) @map("output_keys")

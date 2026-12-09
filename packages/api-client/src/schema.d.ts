@@ -1243,6 +1243,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/ai-jobs/design": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start the AI designer for one room: 3 proposals within the budget */
+        post: operations["createDesignJob"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ai-jobs/{id}/accept-design": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add the chosen AI proposal to the design (the others are removed) */
+        post: operations["acceptDesignProposal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/ai-jobs/{id}/photos/{index}": {
         parameters: {
             query?: never;
@@ -2378,6 +2412,59 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             updatedAt: string;
+        };
+        CreateDesignJobDto: {
+            /** @description The design to furnish (the shopper's own) */
+            designId: string;
+            /**
+             * @description Room id inside the design's scene
+             * @example r1
+             */
+            roomId: string;
+            /**
+             * @description Room use; defaults to the room's type
+             * @enum {string}
+             */
+            roomUse?: "living" | "bedroom" | "kids" | "kitchen" | "dining" | "bathroom" | "office" | "hallway" | "balcony" | "storage" | "laundry" | "outdoor" | "other";
+            /**
+             * @example [
+             *       "scandinavian"
+             *     ]
+             */
+            styles?: string[];
+            /**
+             * @example [
+             *       "oak",
+             *       "white"
+             *     ]
+             */
+            colours?: string[];
+            /** @description Pieces the shopper wants (e.g. desk) */
+            mustHaves?: string[];
+            /** @description Pieces to leave out (e.g. rug) */
+            avoid?: string[];
+            /**
+             * @description Minor units (fils)
+             * @example 500000
+             */
+            budgetMinMinor: number;
+            /**
+             * @description Minor units (fils)
+             * @example 1500000
+             */
+            budgetMaxMinor: number;
+            /** @description Anything else, in the shopper's words */
+            notes?: string;
+        };
+        AcceptDesignDto: {
+            /** @enum {string} */
+            tier: "budget" | "balanced" | "premium";
+        };
+        AcceptedDesignDto: {
+            designId: string;
+            revision: number;
+            /** @description Items added to the design */
+            added: number;
         };
         AcceptRoomDto: {
             /** @example Our bedroom */
@@ -5644,6 +5731,77 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    createDesignJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateDesignJobDto"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiJobDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Per-user hourly AI job limit reached */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    acceptDesignProposal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptDesignDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcceptedDesignDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };

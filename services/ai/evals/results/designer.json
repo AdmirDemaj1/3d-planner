@@ -1,0 +1,434 @@
+{
+  "rooms": 20,
+  "llm": false,
+  "collisions": 0,
+  "out_of_stock": 0,
+  "over_budget": 0,
+  "required_missing": 0,
+  "proposals": 60,
+  "median_seconds": 0.24,
+  "max_seconds": 6.59,
+  "median_cost_usd": null,
+  "rooms_detail": [
+    {
+      "room": "room0",
+      "type": "living",
+      "items": [
+        4,
+        8,
+        14
+      ],
+      "totalsAed": [
+        4560,
+        5320,
+        7530
+      ],
+      "budgetMaxAed": 8000,
+      "seconds": 2.6,
+      "collisions": 0,
+      "out_of_stock": 0,
+      "over_budget": 0,
+      "required_missing": 0,
+      "proposals": 3
+    },
+    {
+      "room": "room1",
+      "type": "bedroom",
+      "items": [
+        8,
+        8,
+        8
+      ],
+      "totalsAed": [
+        9370,
+        9370,
+        12760
+      ],
+      "budgetMaxAed": 40000,
+      "seconds": 0.2,
+      "collisions": 0,
+      "out_of_stock": 0,
+      "over_budget": 0,
+      "required_missing": 0,
+      "proposals": 3
+    },
+    {
+      "room": "room2",
+      "type": "dining",
+      "items": [
+        9,
+        9,
+        9
+      ],
+      "totalsAed": [
+        4780,
+        5650,
+        7390
+      ],
+      "budgetMaxAed": 8000,
+      "seconds": 0.3,
+      "collisions": 0,
+      "out_of_stock": 0,
+      "over_budget": 0,
+      "required_missing": 0,
+      "proposals": 3
+    },
+    {
+      "room": "room3",
+      "type": "office",
+      "items": [
+        6,
+        6,
+        6
+      ],
+      "totalsAed": [
+        3340,
+        3340,
+        4940
+      ],
+      "budgetMaxAed": 40000,
+      "seconds": 0.1,
+      "collisions": 0,
+      "out_of_stock": 0,
+      "over_budget": 0,
+      "required_missing": 0,
+      "proposals": 3
+    },
+    {
+      "room": "room4",
+      "type": "kids",
+      "items": [
+        5,
+        5,
+        5
+      ],
+      "totalsAed": [
+        2520,
+        3240,
+        3690
+      ],
+      "budgetMaxAed": 8000,
+      "seconds": 0.1,
+      "collisions": 0,
+      "out_of_stock": 0,
+      "over_budget": 0,
+      "required_missing": 0,
+      "proposals": 3
+    },
+    {
+      "room": "room5",
+      "type": "living",
+      "items": [
+        4,
+        9,
+        14
+      ],
+      "totalsAed": [
+        4560,
+        5770,
+        7530
+      ],
+      "budgetMaxAed": 8000,
+      "seconds": 2.9,
+      "collisions": 0,
+      "out_of_stock": 0,
+      "over_budget": 0,
+      "required_missing": 0,
+      "proposals": 3
+    },
+    {
+      "room": "room6",
+      "type": "bedroom",
+      "items": [
+        9,
+        9,
+        9
+      ],
+      "totalsAed": [
+        7370,
+        11270,
+        13560
+      ],
+      "budgetMaxAed": 15000,
+      "seconds": 0.3,
+      "collisions": 0,
+      "out_of_stock": 0,
+      "over_budget": 0,
+      "required_missing": 0,
+      "proposals": 3
+    },
+    {
+      "room": "room7",
+      "type": "dining",
+      "items": [
+        9,
+        9,
+        9
+      ],
+      "totalsAed": [
+        4530,
+        6290,
+        7490
+      ],
+      "budgetMaxAed": 8000,
+      "seconds": 0.1,
+      "collisions": 0,
+      "out_of_stock": 0,
+      "over_budget": 0,
+      "required_missing": 0,
+      "proposals": 3
+    },
+    {
+      "room": "room8",
+      "type": "office",
+      "items": [
+        6,
+        6,
+        6
+      ],
+      "totalsAed": [
+        4420,
+        4420,
+        4420
+      ],
+      "budgetMaxAed": 25000,
+      "seconds": 0.2,
+      "collisions": 0,
+      "out_of_stock": 0,
+      "over_budget": 0,
+      "required_missing": 0,
+      "proposals": 3
+    },
+    {
+      "room": "room9",
+      "type": "kids",
+      "items": [
+        5,
+        5,
+        5
+      ],
+      "totalsAed": [
+        3240,
+        3690,
+        3690
+      ],
+      "budgetMaxAed": 8000,
+      "seconds": 0.1,
+      "collisions": 0,
+      "out_of_stock": 0,
+      "over_budget": 0,
+      "required_missing": 0,
+      "proposals": 3
+    },
+    {
+      "room": "room10",
+      "type": "living",
+      "items": [
+        15,
+        16,
+        16
+      ],
+      "totalsAed": [
+        7980,
+        10080,
+        13970
+      ],
+      "budgetMaxAed": 15000,
+      "seconds": 6.6,
+      "collisions": 0,
+      "out_of_stock": 0,
+      "over_budget": 0,
+      "required_missing": 0,
+      "proposals": 3
+    },
+    {
+      "room": "room11",
+      "type": "bedroom",
+      "items": [
+        9,
+        9,
+        9
+      ],
+      "totalsAed": [
+        9960,
+        9960,
+        13860
+      ],
+      "budgetMaxAed": 40000,
+      "seconds": 0.4,
+      "collisions": 0,
+      "out_of_stock": 0,
+      "over_budget": 0,
+      "required_missing": 0,
+      "proposals": 3
+    },
+    {
+      "room": "room12",
+      "type": "dining",
+      "items": [
+        8,
+        8,
+        9
+      ],
+      "totalsAed": [
+        7060,
+        7060,
+        11410
+      ],
+      "budgetMaxAed": 25000,
+      "seconds": 0.1,
+      "collisions": 0,
+      "out_of_stock": 0,
+      "over_budget": 0,
+      "required_missing": 0,
+      "proposals": 3
+    },
+    {
+      "room": "room13",
+      "type": "office",
+      "items": [
+        6,
+        6,
+        6
+      ],
+      "totalsAed": [
+        3450,
+        3450,
+        4820
+      ],
+      "budgetMaxAed": 25000,
+      "seconds": 0.2,
+      "collisions": 0,
+      "out_of_stock": 0,
+      "over_budget": 0,
+      "required_missing": 0,
+      "proposals": 3
+    },
+    {
+      "room": "room14",
+      "type": "kids",
+      "items": [
+        5,
+        5,
+        5
+      ],
+      "totalsAed": [
+        3040,
+        3040,
+        3690
+      ],
+      "budgetMaxAed": 25000,
+      "seconds": 0.1,
+      "collisions": 0,
+      "out_of_stock": 0,
+      "over_budget": 0,
+      "required_missing": 0,
+      "proposals": 3
+    },
+    {
+      "room": "room15",
+      "type": "living",
+      "items": [
+        16,
+        16,
+        11
+      ],
+      "totalsAed": [
+        14320,
+        18700,
+        18010
+      ],
+      "budgetMaxAed": 25000,
+      "seconds": 6.2,
+      "collisions": 0,
+      "out_of_stock": 0,
+      "over_budget": 0,
+      "required_missing": 0,
+      "proposals": 3
+    },
+    {
+      "room": "room16",
+      "type": "bedroom",
+      "items": [
+        9,
+        9,
+        9
+      ],
+      "totalsAed": [
+        6720,
+        12020,
+        13160
+      ],
+      "budgetMaxAed": 15000,
+      "seconds": 0.3,
+      "collisions": 0,
+      "out_of_stock": 0,
+      "over_budget": 0,
+      "required_missing": 0,
+      "proposals": 3
+    },
+    {
+      "room": "room17",
+      "type": "dining",
+      "items": [
+        9,
+        9,
+        9
+      ],
+      "totalsAed": [
+        5920,
+        5920,
+        11240
+      ],
+      "budgetMaxAed": 25000,
+      "seconds": 0.2,
+      "collisions": 0,
+      "out_of_stock": 0,
+      "over_budget": 0,
+      "required_missing": 0,
+      "proposals": 3
+    },
+    {
+      "room": "room18",
+      "type": "office",
+      "items": [
+        6,
+        6,
+        6
+      ],
+      "totalsAed": [
+        4640,
+        4640,
+        4640
+      ],
+      "budgetMaxAed": 40000,
+      "seconds": 0.2,
+      "collisions": 0,
+      "out_of_stock": 0,
+      "over_budget": 0,
+      "required_missing": 0,
+      "proposals": 3
+    },
+    {
+      "room": "room19",
+      "type": "living",
+      "items": [
+        16,
+        16,
+        16
+      ],
+      "totalsAed": [
+        14720,
+        26850,
+        28140
+      ],
+      "budgetMaxAed": 40000,
+      "seconds": 6.3,
+      "collisions": 0,
+      "out_of_stock": 0,
+      "over_budget": 0,
+      "required_missing": 0,
+      "proposals": 3
+    }
+  ]
+}

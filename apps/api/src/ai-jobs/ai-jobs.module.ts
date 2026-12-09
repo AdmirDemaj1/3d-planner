@@ -7,6 +7,8 @@ import { AiJobsController } from "./ai-jobs.controller.js";
 import { AiJobsGateway } from "./ai-jobs.gateway.js";
 import { AiJobEvents, AiJobsService } from "./ai-jobs.service.js";
 import { HttpVisionClient, VisionClient } from "./vision-client.js";
+import { AiDesignService } from "./ai-design.service.js";
+import { DesignerClient, HttpDesignerClient } from "./designer-client.js";
 
 @Module({
   imports: [HomesModule, AuthModule, OwnItemsModule],
@@ -17,6 +19,8 @@ import { HttpVisionClient, VisionClient } from "./vision-client.js";
     AiJobsGateway,
     { provide: AiJobQueue, useClass: BullAiJobQueue },
     { provide: VisionClient, useClass: HttpVisionClient },
+    { provide: DesignerClient, useClass: HttpDesignerClient },
+    AiDesignService,
   ],
 })
 export class AiJobsModule {}

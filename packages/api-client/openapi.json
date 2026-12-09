@@ -4927,6 +4927,112 @@
         ]
       }
     },
+    "/v1/ai-jobs/design": {
+      "post": {
+        "operationId": "createDesignJob",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDesignJobDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiJobDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Per-user hourly AI job limit reached"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Start the AI designer for one room: 3 proposals within the budget",
+        "tags": [
+          "ai jobs"
+        ]
+      }
+    },
+    "/v1/ai-jobs/{id}/accept-design": {
+      "post": {
+        "operationId": "acceptDesignProposal",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptDesignDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcceptedDesignDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add the chosen AI proposal to the design (the others are removed)",
+        "tags": [
+          "ai jobs"
+        ]
+      }
+    },
     "/v1/ai-jobs/{id}/photos/{index}": {
       "get": {
         "operationId": "getAiJobPhoto",
@@ -8850,6 +8956,128 @@
           "acceptedHomeId",
           "createdAt",
           "updatedAt"
+        ]
+      },
+      "CreateDesignJobDto": {
+        "type": "object",
+        "properties": {
+          "designId": {
+            "type": "string",
+            "description": "The design to furnish (the shopper's own)"
+          },
+          "roomId": {
+            "type": "string",
+            "description": "Room id inside the design's scene",
+            "example": "r1"
+          },
+          "roomUse": {
+            "type": "string",
+            "enum": [
+              "living",
+              "bedroom",
+              "kids",
+              "kitchen",
+              "dining",
+              "bathroom",
+              "office",
+              "hallway",
+              "balcony",
+              "storage",
+              "laundry",
+              "outdoor",
+              "other"
+            ],
+            "description": "Room use; defaults to the room's type"
+          },
+          "styles": {
+            "example": [
+              "scandinavian"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "colours": {
+            "example": [
+              "oak",
+              "white"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "mustHaves": {
+            "description": "Pieces the shopper wants (e.g. desk)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "avoid": {
+            "description": "Pieces to leave out (e.g. rug)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "budgetMinMinor": {
+            "type": "number",
+            "description": "Minor units (fils)",
+            "example": 500000
+          },
+          "budgetMaxMinor": {
+            "type": "number",
+            "description": "Minor units (fils)",
+            "example": 1500000
+          },
+          "notes": {
+            "type": "string",
+            "description": "Anything else, in the shopper's words"
+          }
+        },
+        "required": [
+          "designId",
+          "roomId",
+          "budgetMinMinor",
+          "budgetMaxMinor"
+        ]
+      },
+      "AcceptDesignDto": {
+        "type": "object",
+        "properties": {
+          "tier": {
+            "type": "string",
+            "enum": [
+              "budget",
+              "balanced",
+              "premium"
+            ]
+          }
+        },
+        "required": [
+          "tier"
+        ]
+      },
+      "AcceptedDesignDto": {
+        "type": "object",
+        "properties": {
+          "designId": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "number"
+          },
+          "added": {
+            "type": "number",
+            "description": "Items added to the design"
+          }
+        },
+        "required": [
+          "designId",
+          "revision",
+          "added"
         ]
       },
       "AcceptRoomDto": {

@@ -10,6 +10,7 @@ import {
   IsOptional,
   IsString,
   Length,
+  Matches,
   Max,
   Min,
 } from "class-validator";
@@ -174,4 +175,90 @@ export class AcceptRoomDto {
   @IsArray()
   @ArrayMaxSize(20)
   keepItems?: unknown[];
+}
+
+export const DESIGN_TIERS = ["budget", "balanced", "premium"] as const;
+
+export class CreateDesignJobDto {
+  @ApiProperty({ description: "The design to furnish (the shopper's own)" })
+  @IsString()
+  @Matches(/^[0-9a-f-]{36}$/i)
+  designId!: string;
+
+  @ApiProperty({ description: "Room id inside the design's scene", example: "r1" })
+  @IsString()
+  @Length(1, 64)
+  roomId!: string;
+
+  @ApiPropertyOptional({ enum: ROOM_TYPES, description: "Room use; defaults to the room's type" })
+  @IsOptional()
+  @IsIn(ROOM_TYPES)
+  roomUse?: (typeof ROOM_TYPES)[number];
+
+  @ApiPropertyOptional({ type: [String], example: ["scandinavian"] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(6)
+  @IsString({ each: true })
+  @Length(1, 30, { each: true })
+  styles?: string[];
+
+  @ApiPropertyOptional({ type: [String], example: ["oak", "white"] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(8)
+  @IsString({ each: true })
+  @Length(1, 30, { each: true })
+  colours?: string[];
+
+  @ApiPropertyOptional({ type: [String], description: "Pieces the shopper wants (e.g. desk)" })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(12)
+  @IsString({ each: true })
+  @Length(1, 30, { each: true })
+  mustHaves?: string[];
+
+  @ApiPropertyOptional({ type: [String], description: "Pieces to leave out (e.g. rug)" })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(12)
+  @IsString({ each: true })
+  @Length(1, 30, { each: true })
+  avoid?: string[];
+
+  @ApiProperty({ description: "Minor units (fils)", example: 500000 })
+  @IsInt()
+  @Min(0)
+  @Max(100_000_000)
+  budgetMinMinor!: number;
+
+  @ApiProperty({ description: "Minor units (fils)", example: 1500000 })
+  @IsInt()
+  @Min(10_000)
+  @Max(100_000_000)
+  budgetMaxMinor!: number;
+
+  @ApiPropertyOptional({ description: "Anything else, in the shopper's words" })
+  @IsOptional()
+  @IsString()
+  @Length(0, 500)
+  notes?: string;
+}
+
+export class AcceptDesignDto {
+  @ApiProperty({ enum: DESIGN_TIERS })
+  @IsIn(DESIGN_TIERS)
+  tier!: (typeof DESIGN_TIERS)[number];
+}
+
+export class AcceptedDesignDto {
+  @ApiProperty()
+  designId!: string;
+
+  @ApiProperty()
+  revision!: number;
+
+  @ApiProperty({ description: "Items added to the design" })
+  added!: number;
 }

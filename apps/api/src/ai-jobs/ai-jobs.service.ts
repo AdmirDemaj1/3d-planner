@@ -28,7 +28,16 @@ import { detectDocumentType, detectImageType } from "../storage/file-type.js";
 import type { StoredObject } from "../storage/storage.service.js";
 import { OwnItemsService } from "../own-items/own-items.service.js";
 import { type AiJobRun, AiJobQueue, PermanentFailure } from "./ai-job-queue.js";
-import type { AcceptPlanDto, AcceptRoomDto, AiJobDto } from "./ai-jobs.dto.js";
+import type {
+  AcceptDesignDto,
+  AcceptPlanDto,
+  AcceptRoomDto,
+  AcceptedDesignDto,
+  AiJobDto,
+  CreateDesignJobDto,
+} from "./ai-jobs.dto.js";
+import { AiDesignService } from "./ai-design.service.js";
+import { DesignerClient } from "./designer-client.js";
 import {
   type RecognizedPlan,
   type RoomPhotos,
@@ -94,6 +103,8 @@ export class AiJobsService implements OnModuleInit {
     private readonly events: AiJobEvents,
     private readonly config: ConfigService<Env, true>,
     private readonly ownItems: OwnItemsService,
+    private readonly designs: AiDesignService,
+    private readonly designer: DesignerClient,
   ) {}
 
   onModuleInit(): void {
@@ -311,6 +322,27 @@ export class AiJobsService implements OnModuleInit {
     return home;
   }
 
+  /** Starts the AI designer for one room of a design (Sprint 10). */
+  async createDesign(userId: string, dto: CreateDesignJobDto): Promise<AiJobDto> {
+    const input = await this.designs.prepare(userId, dto);
+    await this.checkRateLimit(userId);
+    const job = await this.prisma.aiJob.create({
+      data: {
+        userId,
+        type: "design",
+        inputName: `Room ${input.roomId}`,
+        stage: "queued",
+        input: input as unknown as Prisma.InputJsonValue,
+      },
+    });
+    await this.queue.enqueue(job.id);
+    return toDto(job);
+  }
+
+  async acceptDesign(userId: string, id: string, dto: AcceptDesignDto): Promise<AcceptedDesignDto> {
+    return this.designs.accept(userId, await this.own(userId, id), dto);
+  }
+
   async get(userId: string, id: string): Promise<AiJobDto> {
     return toDto(await this.own(userId, id));
   }
@@ -410,7 +442,8 @@ export class AiJobsService implements OnModuleInit {
     if (!job || job.status === "succeeded" || job.status === "failed") return;
     const supported =
       (job.type === "plan_recognition" && job.inputKey) ||
-      (job.type === "room_reconstruction" && job.inputKeys.length > 0);
+      (job.type === "room_reconstruction" && job.inputKeys.length > 0) ||
+      (job.type === "design" && job.input);
     if (!supported) {
       await this.update(jobId, {
         status: "failed",
@@ -444,6 +477,28 @@ export class AiJobsService implements OnModuleInit {
           AbortSignal.timeout(timeoutMs),
         );
         await this.complete(job, raw);
+      } else if (job.type === "design") {
+        const request = await this.designs.buildRequest(job);
+        const raw = await this.designer.design(request, onProgress, AbortSignal.timeout(timeoutMs));
+        const stored = await this.designs.complete(job, raw);
+        if (!stored) return this.fail(job, "The design result was invalid.");
+        const llm = stored["llm"] as {
+          model: string;
+          inputTokens: number;
+          outputTokens: number;
+          costUsd: number;
+        } | null;
+        await this.update(jobId, {
+          status: "succeeded",
+          progress: 1,
+          stage: "done",
+          result: stored as unknown as Prisma.InputJsonValue,
+          llmModel: llm?.model ?? null,
+          llmInputTokens: llm?.inputTokens ?? null,
+          llmOutputTokens: llm?.outputTokens ?? null,
+          costUsd: llm?.costUsd ?? null,
+          finishedAt: new Date(),
+        });
       } else {
         const photos = await Promise.all(
           job.inputKeys.map(async (key) => {

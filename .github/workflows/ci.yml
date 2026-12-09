@@ -77,6 +77,9 @@ jobs:
       - run: uv run ruff format --check .
       - run: uv run mypy
       - run: uv run pytest -W error
+      - if: matrix.service == 'ai'
+        name: AI designer evaluation (20 rooms; no collisions, in stock, within budget)
+        run: uv run python evals/designer.py --out evals/results/ci-designer.json
       - if: matrix.service == 'vision'
         name: Plan recognition evaluation (wall recall ≥ 0.85)
         run: uv run python evals/plan_recognition.py --out evals/results/ci.json
