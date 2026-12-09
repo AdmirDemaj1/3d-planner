@@ -356,7 +356,8 @@
         "corners": "Photograph the wall opposite you so that both of its floor corners are in the picture.",
         "turn": "Move to the next corner, turning to your right, and photograph the next wall. One photo per wall, in order.",
         "height": "Hold the phone at the same height (about chest height) for every photo. If you can, include a top corner where the walls meet the ceiling.",
-        "wide": "If a long wall does not fit, use the 0.5× wide lens."
+        "wide": "If a long wall does not fit, use the 0.5× wide lens.",
+        "onePhoto": "These are photos taken inside one room. For a whole home, upload its floor plan drawing instead."
       },
       "choose": "Add photos (up to 6)",
       "formats": "JPEG, PNG or WebP, up to 15 MB each",
@@ -382,7 +383,7 @@
       "ceilingCorner": "Ceiling corner",
       "undoTap": "Undo last tap",
       "photoAlt": "Photo of wall {n}",
-      "floorHint": "Tap where the walls meet the floor, left to right (up to 4).",
+      "floorHint": "Tap where the walls meet the floor, left to right (up to 4). Three corners in one photo give both the length and the width.",
       "ceilingHint": "Tap where the walls meet the ceiling, above a floor corner.",
       "measurementTitle": "One real measurement",
       "measurementHint": "Measure one wall (or the ceiling height) with a tape measure: this sets the scale.",
@@ -401,7 +402,7 @@
         "assumed_equal_camera_height": "No ceiling corner tapped: the photos are assumed to be taken at the same height."
       },
       "reconstructErrors": {
-        "WALLS_MISSING": "Tap the floor corners in at least one photo of a long wall and one of a short wall.",
+        "WALLS_MISSING": "Tap the corners of two walls that meet: three floor corners in one photo (left, middle, right), or two corners in photos of a long and a short wall.",
         "CORNER_ABOVE_HORIZON": "One of the floor taps is not on the floor. Undo it and tap again.",
         "CEILING_NOT_MARKED": "Tap a ceiling corner to use the ceiling height.",
         "UNKNOWN": "The room could not be worked out. Check your taps."
@@ -424,7 +425,8 @@
       "removeKeep": "Remove",
       "addKeep": "Add a piece of furniture",
       "accept": "Create room and edit",
-      "creating": "Creating…"
+      "creating": "Creating…",
+      "uploadPlanInstead": "Upload a floor plan"
     }
   },
   "vendor": {

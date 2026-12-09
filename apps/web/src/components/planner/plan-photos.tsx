@@ -121,6 +121,12 @@ function UploadStep({ onCreated }: { onCreated: (job: AiJob) => void }) {
           <li>{t("guide.height")}</li>
           <li>{t("guide.wide")}</li>
         </ol>
+        <p className="mt-2 text-muted-foreground">
+          {t("guide.onePhoto")}{" "}
+          <Link href="/planner/upload" className="text-primary underline">
+            {t("uploadPlanInstead")}
+          </Link>
+        </p>
       </div>
       <label className="grid cursor-pointer place-items-center gap-2 rounded-lg border-2 border-dashed border-border p-8 text-center hover:border-primary">
         <Camera aria-hidden className="size-8 text-muted-foreground" />
