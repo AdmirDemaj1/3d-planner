@@ -165,3 +165,26 @@ def test_labels_name_rooms_and_dimensions_give_the_scale() -> None:
     assert {r.type for r in result.rooms} == {k for _, k in plan.room_names}
     assert all(r.name for r in result.rooms)
     assert "scale_unknown" not in result.warnings
+
+
+def test_wide_sliding_door_drawn_with_thin_lines_keeps_the_room_closed() -> None:
+    """A real plan (2-bed house) lost its living room: a 2.7 m sliding door wider than the plain
+    door-gap limit left the outer wall open. Gaps with a drawn door/window symbol are bridged."""
+    img = np.full((700, 1000), 255, np.uint8)
+    t = 20
+    cv2.rectangle(img, (100, 100), (900, 100 + t), 0, -1)  # top
+    cv2.rectangle(img, (100, 100), (100 + t, 600), 0, -1)  # left
+    cv2.rectangle(img, (880, 100), (900, 600), 0, -1)  # right
+    cv2.rectangle(img, (100, 580), (330, 600), 0, -1)  # bottom, left part
+    cv2.rectangle(img, (650, 580), (900, 600), 0, -1)  # bottom, right part (gap = 320 px = 16 T)
+    for y in (584, 590, 596):  # sliding door panels drawn as thin lines across the gap
+        cv2.line(img, (330, y), (650, y), 0, 1)
+    result = run(cv2.imencode(".png", img)[1].tobytes())
+    assert len(result.rooms) == 1
+    bottom = max((w for w in result.walls if w.a[1] == w.b[1]), key=lambda w: w.a[1])
+    assert abs(bottom.b[0] - bottom.a[0]) > 700  # one wall, spanning the opening
+    assert any(o.wall_id == bottom.id and o.width_px > 280 for o in result.openings)
+
+    # The same gap left empty (a real open side) is not closed.
+    img[575:605, 331:650] = 255
+    assert len(run(cv2.imencode(".png", img)[1].tobytes()).rooms) == 0

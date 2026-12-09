@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import itertools
 import math
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Literal
 
@@ -166,7 +167,17 @@ def _components(mask: Gray, orient: Literal["h", "v"], thickness: float) -> list
     return out
 
 
-def _merge_collinear(segs: list[Segment], thickness: float, max_gap: float) -> list[Segment]:
+# Wide openings (sliding doors, window walls) are bridged up to this many wall thicknesses when
+# the gap itself shows a drawn door or window symbol; empty gaps only up to `max_gap`.
+SYMBOL_GAP = 20
+
+
+def _merge_collinear(
+    segs: list[Segment],
+    thickness: float,
+    max_gap: float,
+    has_symbol: Callable[[Segment, float, float], bool] | None = None,
+) -> list[Segment]:
     """Joins pieces of the same wall line; door- and window-sized gaps are kept as `gaps`."""
     segs = sorted(segs, key=lambda s: (s.c, s.s0))
     # Cluster by centre line.
@@ -185,7 +196,12 @@ def _merge_collinear(segs: list[Segment], thickness: float, max_gap: float) -> l
         weight = cur.length
         for s in line[1:]:
             gap = s.s0 - cur.s1
-            if gap <= max_gap:
+            bridge = gap <= max_gap or (
+                has_symbol is not None
+                and gap <= thickness * SYMBOL_GAP
+                and has_symbol(cur, cur.s1, s.s0)
+            )
+            if bridge:
                 if gap > thickness * 0.5:
                     cur.gaps.append(Gap(cur.s1, s.s0))
                 total = weight + s.length
@@ -325,8 +341,18 @@ def extract_segments(binary: Gray) -> tuple[list[Segment], float]:
         cv2.morphologyEx(mask, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_RECT, (1, run)))
     )
     max_gap = thickness * 9
-    segs = _merge_collinear(_components(horiz, "h", thickness), thickness, max_gap)
-    segs += _merge_collinear(_components(vert, "v", thickness), thickness, max_gap)
+
+    def has_symbol(seg: Segment, s0: float, s1: float) -> bool:
+        """Thin lines (or short wall pieces) run along the wall line across most of the gap:
+        a drawn sliding door or window, so the wall continues there."""
+        view = binary if seg.orient == "h" else binary.T
+        half = max(1, round(seg.thickness / 2))
+        c = round(seg.c)
+        band = view[max(0, c - half) : c + half + 1, max(0, round(s0)) : round(s1)]
+        return band.size > 0 and float((band.max(axis=0) > 0).mean()) >= 0.6
+
+    segs = _merge_collinear(_components(horiz, "h", thickness), thickness, max_gap, has_symbol)
+    segs += _merge_collinear(_components(vert, "v", thickness), thickness, max_gap, has_symbol)
     # Drop stubs (thick text, arrowheads) and strokes far thinner than any wall (door leaves
     # drawn with a heavier pen). Interior walls can be a third of the exterior thickness.
     min_t = max(thickness * 0.22, line_width * 2.5)
