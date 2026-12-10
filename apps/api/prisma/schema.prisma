@@ -69,6 +69,7 @@ model User {
 
   oauthAccounts       OAuthAccount[]
   refreshTokens       RefreshToken[]
+  favourites          Favourite[]
   passwordResetTokens PasswordResetToken[]
   vendorMembership    VendorMember?
   homes               Home[]
@@ -279,6 +280,7 @@ model Product {
   variants  ProductVariant[]
   media     ProductMedia[]
   embedding ProductEmbedding?
+  favourites Favourite[]
 
   @@index([categoryId, status])
   @@index([vendorId, status])
@@ -509,6 +511,8 @@ enum HomeSource {
   sample
   upload
   photos
+  /// Copied from someone's shared link (Sprint 13)
+  shared
 
   @@map("home_source")
 }
@@ -586,10 +590,45 @@ model Design {
   createdAt     DateTime     @default(now()) @map("created_at")
   updatedAt     DateTime     @updatedAt @map("updated_at")
 
-  home Home @relation(fields: [homeId], references: [id], onDelete: Cascade)
+  home     Home            @relation(fields: [homeId], references: [id], onDelete: Cascade)
+  versions DesignVersion[]
 
   @@index([homeId, updatedAt])
   @@map("designs")
+}
+
+/// Design history (Sprint 13): snapshots of a design's scene, at most one per few minutes of
+/// editing, plus one before every restore. The newest 50 are kept.
+model DesignVersion {
+  id            String   @id @default(uuid(7))
+  designId      String   @map("design_id")
+  revision      Int
+  schemaVersion Int      @map("schema_version")
+  scene         Json
+  itemCount     Int      @map("item_count")
+  /// autosave | before_restore | restore
+  reason        String
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @default(now()) @updatedAt @map("updated_at")
+
+  design Design @relation(fields: [designId], references: [id], onDelete: Cascade)
+
+  @@index([designId, createdAt])
+  @@map("design_versions")
+}
+
+/// Products a shopper saved for later (Sprint 13).
+model Favourite {
+  userId    String   @map("user_id")
+  productId String   @map("product_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@id([userId, productId])
+  @@index([userId, createdAt])
+  @@map("favourites")
 }
 
 // -----------------------------------------------------------------------------

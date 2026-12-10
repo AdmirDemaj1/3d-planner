@@ -4,6 +4,7 @@ import {
   DesignsController,
   HomesController,
   SamplesController,
+  SharedCopyController,
   SharedDesignsController,
 } from "./homes.controller.js";
 import { HomesService } from "./homes.service.js";
@@ -15,6 +16,7 @@ import { HomesService } from "./homes.service.js";
     HomesController,
     DesignsController,
     SharedDesignsController,
+    SharedCopyController,
   ],
   providers: [HomesService],
   exports: [HomesService],

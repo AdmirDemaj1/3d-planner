@@ -115,7 +115,8 @@ export class SearchService implements OnApplicationBootstrap {
       .waitTask();
   }
 
-  private async docsFor(productIds?: string[]): Promise<ProductSearchDoc[]> {
+  /** Search documents (one per variant) of published products. */
+  async docsFor(productIds?: string[]): Promise<ProductSearchDoc[]> {
     const products = await this.prisma.product.findMany({
       where: { status: "published", ...(productIds ? { id: { in: productIds } } : {}) },
       include: {

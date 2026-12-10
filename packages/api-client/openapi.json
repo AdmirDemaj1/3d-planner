@@ -4765,6 +4765,239 @@
         ]
       }
     },
+    "/v1/designs/{id}/versions": {
+      "get": {
+        "operationId": "listDesignVersions",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DesignVersionDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Design history: snapshots, newest first (autosaves within 5 minutes merge)",
+        "tags": [
+          "planner: designs"
+        ]
+      }
+    },
+    "/v1/designs/{id}/versions/{versionId}": {
+      "get": {
+        "operationId": "getDesignVersion",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "versionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DesignVersionDetailDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "One snapshot with its scene (preview)",
+        "tags": [
+          "planner: designs"
+        ]
+      }
+    },
+    "/v1/designs/{id}/versions/{versionId}/restore": {
+      "post": {
+        "operationId": "restoreDesignVersion",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "versionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RestoreVersionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaveResultDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "REVISION_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Restore a snapshot as the new revision (the current state is kept in the history)",
+        "tags": [
+          "planner: designs"
+        ]
+      }
+    },
+    "/v1/designs/{id}/duplicate": {
+      "post": {
+        "operationId": "duplicateDesign",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DesignSummaryDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Copy a design within its home",
+        "tags": [
+          "planner: designs"
+        ]
+      }
+    },
     "/v1/shared/{token}": {
       "get": {
         "operationId": "getSharedDesign",
@@ -4801,6 +5034,62 @@
           }
         },
         "summary": "A shared design, read-only (no sign-in needed)",
+        "tags": [
+          "planner: shared designs"
+        ]
+      }
+    },
+    "/v1/shared/{token}/copy": {
+      "post": {
+        "operationId": "copySharedDesign",
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HomeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Duplicate a shared design into a new home of the signed-in shopper",
         "tags": [
           "planner: shared designs"
         ]
@@ -5772,6 +6061,172 @@
         "summary": "Products that fit a free area of the plan (fit rules checked)",
         "tags": [
           "recommendations"
+        ]
+      }
+    },
+    "/v1/favourites": {
+      "get": {
+        "operationId": "listFavourites",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProductCardDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Saved products, newest first",
+        "tags": [
+          "favourites"
+        ]
+      }
+    },
+    "/v1/favourites/ids": {
+      "get": {
+        "operationId": "favouriteIds",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Ids of the saved products",
+        "tags": [
+          "favourites"
+        ]
+      }
+    },
+    "/v1/favourites/{productId}": {
+      "put": {
+        "operationId": "addFavourite",
+        "parameters": [
+          {
+            "name": "productId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Save a product",
+        "tags": [
+          "favourites"
+        ]
+      },
+      "delete": {
+        "operationId": "removeFavourite",
+        "parameters": [
+          {
+            "name": "productId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove a saved product",
+        "tags": [
+          "favourites"
         ]
       }
     }
@@ -8772,7 +9227,8 @@
               "blank",
               "sample",
               "upload",
-              "photos"
+              "photos",
+              "shared"
             ]
           },
           "sampleSlug": {
@@ -9050,6 +9506,110 @@
         },
         "required": [
           "scene",
+          "baseRevision"
+        ]
+      },
+      "DesignVersionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "number",
+            "description": "The design revision this snapshot holds"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "created",
+              "autosave",
+              "before_restore",
+              "restore",
+              "ai_accept"
+            ]
+          },
+          "itemCount": {
+            "type": "number"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When this snapshot started"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Last change it holds (autosaves merge)"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "reason",
+          "itemCount",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "DesignVersionDetailDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "number",
+            "description": "The design revision this snapshot holds"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "created",
+              "autosave",
+              "before_restore",
+              "restore",
+              "ai_accept"
+            ]
+          },
+          "itemCount": {
+            "type": "number"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When this snapshot started"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Last change it holds (autosaves merge)"
+          },
+          "scene": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Scene JSON (packages/scene-schema, units: mm)"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "reason",
+          "itemCount",
+          "createdAt",
+          "updatedAt",
+          "scene"
+        ]
+      },
+      "RestoreVersionDto": {
+        "type": "object",
+        "properties": {
+          "baseRevision": {
+            "type": "number",
+            "description": "The design's current revision; 409 if it changed meanwhile"
+          }
+        },
+        "required": [
           "baseRevision"
         ]
       },

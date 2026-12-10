@@ -7,22 +7,89 @@ _Last updated: 2026-12-09 · Plan: [`claude.md`](claude.md)_
 > **Online payments are deferred**: orders are paid on delivery behind a pluggable payment
 > interface ([ADR 0010](docs/adr/0010-cart-orders-payments-deferred.md)).
 
-| Sprint                                         | Status                                                                                |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Sprint 0 — Foundations                         | Done locally (deployment deferred).                                                   |
-| Sprint 1 — Accounts, roles, vendor onboarding  | Done. Vendor onboarding is parked under the single-vendor scope.                      |
-| Sprint 2 — Catalog model and 3D asset pipeline | Done. Branch `sprint-2/catalog-3d`.                                                   |
-| Sprint 3 — Vendor portal                       | Parked (single vendor). Its admin parts were folded into Sprint 4.                    |
-| Sprint 4 — Storefront and search               | Done. Branch `sprint-4/storefront-search`.                                            |
-| Sprint 5 — Cart, checkout, orders              | Done, with pay on delivery (online payments deferred). Branch `sprint-5/cart-orders`. |
-| Sprint 6 — 2D floor plan editor, sample plans  | Done. Branch `sprint-6/planner-2d`.                                                   |
-| Sprint 7 — 3D view and furnishing              | Done. Branch `sprint-7/furnishing-3d`.                                                |
-| Sprint 8 — Floor plan upload and recognition   | Done. Branch `sprint-8/plan-recognition`.                                             |
-| Sprint 9 — Room photos, shoppers' own items    | Done. Branch `sprint-9/photos-own-items`.                                             |
-| Sprint 10 — AI design agent                    | Done. Branch `sprint-10/ai-designer`.                                                 |
-| Sprint 11 — AI assistant, recommendations  | Done. Branch `sprint-11/assistant-recs`.                     |
-| **Sprint 12 — Virtual tour**                   | **Done and verified locally.** Branch `sprint-12/virtual-tour`.                       |
-| Sprints 13–14                                  | Not started                                                                           |
+| Sprint                                         | Status                                                                                                    |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Sprint 0 — Foundations                         | Done locally (deployment deferred).                                                                       |
+| Sprint 1 — Accounts, roles, vendor onboarding  | Done. Vendor onboarding is parked under the single-vendor scope.                                          |
+| Sprint 2 — Catalog model and 3D asset pipeline | Done. Branch `sprint-2/catalog-3d`.                                                                       |
+| Sprint 3 — Vendor portal                       | Parked (single vendor). Its admin parts were folded into Sprint 4.                                        |
+| Sprint 4 — Storefront and search               | Done. Branch `sprint-4/storefront-search`.                                                                |
+| Sprint 5 — Cart, checkout, orders              | Done, with pay on delivery (online payments deferred). Branch `sprint-5/cart-orders`.                     |
+| Sprint 6 — 2D floor plan editor, sample plans  | Done. Branch `sprint-6/planner-2d`.                                                                       |
+| Sprint 7 — 3D view and furnishing              | Done. Branch `sprint-7/furnishing-3d`.                                                                    |
+| Sprint 8 — Floor plan upload and recognition   | Done. Branch `sprint-8/plan-recognition`.                                                                 |
+| Sprint 9 — Room photos, shoppers' own items    | Done. Branch `sprint-9/photos-own-items`.                                                                 |
+| Sprint 10 — AI design agent                    | Done. Branch `sprint-10/ai-designer`.                                                                     |
+| Sprint 11 — AI assistant, recommendations      | Done. Branch `sprint-11/assistant-recs`.                                                                  |
+| Sprint 12 — Virtual tour                       | Done. Branch `sprint-12/virtual-tour`.                                                                    |
+| **Sprint 13 — Realism, performance, sharing**  | **Done and verified locally** (realism sign-off by a person pending). Branch `sprint-13/realism-sharing`. |
+| Sprint 14 — Hardening and launch               | Not started                                                                                               |
+
+---
+
+## Sprint 13 — what was built
+
+([ADR 0019](docs/adr/0019-realism-history-sharing.md))
+
+### 3D (`apps/web`)
+
+- **Realism** in the planner's 3D view and the tour:
+  - an image-based studio environment built in the browser (no HDR downloads), so PBR materials
+    reflect believably
+  - soft shadows
+  - on the high preset, **ambient occlusion** (N8AO) and ACES filmic tone mapping
+- **Quality presets** (low / medium / high), chosen by device and dropped to low when WebGL runs
+  in software. Shoppers can change them in the 3D view and the tour.
+- **Instancing** in the tour: identical boxes share one mesh, and clicks still open the right
+  product.
+- **PBR material standard** for product models: [docs/3d-model-guidelines.md](docs/3d-model-guidelines.md).
+- The 3D view reports when it is ready (`data-ready`), for load-time measurement.
+
+### BE (`apps/api`)
+
+- **Design history** (migration `0012`):
+  - snapshots on create, autosaves merged within 5 minutes, the AI design accepted
+  - `GET /v1/designs/{id}/versions` and `/versions/{versionId}`
+  - `POST …/restore` keeps the state before the restore in the history
+  - the newest 50 entries are kept
+- `POST /v1/designs/{id}/duplicate` copies a design in its home.
+- `POST /v1/shared/{token}/copy` (signed in) copies a shared design into a new home (`source =
+shared`), without the original owner's private item links.
+- **Favourites**: `GET /v1/favourites` (store cards), `GET /v1/favourites/ids`,
+  `PUT`/`DELETE /v1/favourites/{productId}`. Published products only.
+- 4 new integration tests (141 API tests in total).
+
+### FE (`apps/web`)
+
+- **History** panel in the editor: list, read-only preview on the plan, restore (with
+  confirmation). **Duplicate** button.
+- Shared designs:
+  - **Copy to my homes** (a signed-out visitor is asked to sign in)
+  - **Open Graph image** (the plan from above at true scale, with the name and counts), title and
+    description
+- **Favourites**: a heart on product cards and pages; "Saved products" on the account page.
+- English and Arabic strings.
+
+### Sprint 13 acceptance criteria
+
+| Criterion                                              | Status                                                                                                                                                                                                                                         |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A 3-room design loads in under 6 s on 4G               | ✅ A shared 6-room sample design with 24 products: 3D ready in **about 3.0 s** (2961–2995 ms over 3 runs). Fresh browser, 4G throttling (9 Mbps / 1.5 Mbps / 150 ms), production build. The demo catalog has no 3D models yet (boxes), see Q24 |
+| Visual review signs off realism on 10 reference scenes | ⏳ Needs a person. `REFERENCE_SCENES=1 E2E_STACK=1 npx playwright test reference-scenes` renders 10 sample homes at high quality (3D view and tour) to `apps/web/reference-scenes/`                                                            |
+| Shared links open without login                        | ✅ The e2e test opens the shared design and its tour in a fresh, signed-out browser; the Open Graph image is served as a PNG                                                                                                                   |
+
+### Verification (2026-12-10)
+
+| Check                                                   | Result                                                                                                                                                                                                                               |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `pnpm format:check`, `lint`, `typecheck`, `test`        | ✅                                                                                                                                                                                                                                   |
+| geometry / scene-schema / web unit / asset-worker / api | ✅ 67 / 18 / 52 / 13 / 141 passed                                                                                                                                                                                                    |
+| Full-stack Playwright, **repeated 3×**                  | ✅ 95 / 99 (3 skipped). The failures: the Sprint 2 catalog test ×3 (an in-progress admin form change outside this sprint) and the Sprint 10 AI test once, during an API restart I did not trigger; that test passed 3 / 3 when rerun |
+
+### Notes
+
+- Server-side HD renders and AR quick look (both optional) are deferred (Q25).
+- On the high preset the tone-mapping pass also tints the empty background slightly grey.
 
 ---
 
@@ -68,20 +135,20 @@ _Last updated: 2026-12-09 · Plan: [`claude.md`](claude.md)_
 
 ### Sprint 12 acceptance criteria
 
-| Criterion                                                        | Status                                                                                                                                                                                             |
-| ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The person cannot pass through walls or furniture                | ✅ Unit tests (walls with sliding, window walls, a rotated sofa) and the e2e test: walking into a wall stops at its face minus the body radius; boxes stop the person                                      |
-| Passes a 70 cm gap between furniture, blocked by a 40 cm gap      | ✅ Unit tests (70 cm passes centred and off-centre; 40 cm blocked at the entrance) and the e2e test on the real page with the keyboard                                                                |
-| 30+ fps on a recent mid-range phone for a 3-room apartment         | ⚠️ Not measurable headless (software WebGL). Touch quality settings are in place and `?fps=1` shows the rate, so it needs a manual check on a phone, like Sprint 7's 60 fps                         |
+| Criterion                                                    | Status                                                                                                                                                                      |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The person cannot pass through walls or furniture            | ✅ Unit tests (walls with sliding, window walls, a rotated sofa) and the e2e test: walking into a wall stops at its face minus the body radius; boxes stop the person       |
+| Passes a 70 cm gap between furniture, blocked by a 40 cm gap | ✅ Unit tests (70 cm passes centred and off-centre; 40 cm blocked at the entrance) and the e2e test on the real page with the keyboard                                      |
+| 30+ fps on a recent mid-range phone for a 3-room apartment   | ⚠️ Not measurable headless (software WebGL). Touch quality settings are in place and `?fps=1` shows the rate, so it needs a manual check on a phone, like Sprint 7's 60 fps |
 
 ### Verification (2026-12-09)
 
-| Check                                                                          | Result                         |
-| ------------------------------------------------------------------------------ | ------------------------------ |
-| `pnpm format:check`, `lint`, `typecheck`, `test`                               | ✅                             |
-| Tour physics (Vitest, real Rapier)                                             | ✅ 9 passed                    |
-| geometry / scene-schema / web unit / api                                       | ✅ 67 / 18 / 52 / 137 passed   |
-| Web shell Playwright                                                           | ✅ 20 passed                   |
+| Check                                                                         | Result                                                                                                                                           |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `pnpm format:check`, `lint`, `typecheck`, `test`                              | ✅                                                                                                                                               |
+| Tour physics (Vitest, real Rapier)                                            | ✅ 9 passed                                                                                                                                      |
+| geometry / scene-schema / web unit / api                                      | ✅ 67 / 18 / 52 / 137 passed                                                                                                                     |
+| Web shell Playwright                                                          | ✅ 20 passed                                                                                                                                     |
 | Full-stack Playwright (Sprints 1, 2, 4–12, with real Claude), **repeated 3×** | ✅ 87 / 90: every Sprint 1–12 test except the Sprint 2 catalog test, which fails on an in-progress admin product-form change outside this sprint |
 
 ### Notes
@@ -1178,18 +1245,14 @@ Found by repeating the full-stack suite:
 - Local machine note: an early compose run used the project name `3d-design`. Its unused Docker
   volumes (`3d-design_*`) can be removed with `docker volume rm` if wanted.
 
-## Next: Sprint 13 — Realism, performance and sharing
+## Next: Sprint 14 — Hardening and launch
 
-- Realism:
-  - PBR material standards for products (documented)
-  - soft shadows, ambient occlusion and tone mapping
-  - optional baked lighting
-  - instancing for repeated items, texture streaming
-  - quality presets chosen by device
-- Public share pages for designs and tours, with Open Graph images.
-- Duplicate a design, saved favourites, design history and restore.
-- Optional: server-side HD renders; AR quick look for a single product.
-- Acceptance:
-  - a 3-room design loads in under 6 s on 4G
-  - realism signed off on 10 reference scenes
-  - shared links open without signing in
+- Load test (1,000 shoppers, 50 concurrent AI jobs), rate limiting, dependency and container
+  scanning; backups with a restore drill.
+- Data protection: data export and deletion, cookie consent, user-controlled deletion of uploaded
+  photos and plans.
+- Accessibility pass (WCAG 2.2 AA for the store and checkout, keyboard alternatives in the 2D
+  editor), final Arabic copy review, empty and error states.
+- Analytics events (design started, AI design accepted, design → cart), admin dashboards,
+  runbooks; vendor and 3D model guides.
+- Production deployment, autoscaling and the WAF stay deferred under the local-only scope.

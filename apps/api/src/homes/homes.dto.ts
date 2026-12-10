@@ -24,7 +24,7 @@ export const SAMPLE_TYPES = [
   "room",
 ] as const;
 export type SampleTypeValue = (typeof SAMPLE_TYPES)[number];
-export const HOME_SOURCES = ["blank", "sample", "upload", "photos"] as const;
+export const HOME_SOURCES = ["blank", "sample", "upload", "photos", "shared"] as const;
 export const DESIGN_STATUSES = ["draft", "ai_proposal", "final"] as const;
 
 const SCENE_DOC = "Scene JSON (packages/scene-schema, units: mm)";
@@ -349,4 +349,48 @@ export class SharedDesignDto {
 
   @ApiProperty({ format: "date-time" })
   updatedAt!: string;
+}
+
+// ---------------------------------------------------------------------------
+// Design history (Sprint 13)
+// ---------------------------------------------------------------------------
+
+export const VERSION_REASONS = [
+  "created",
+  "autosave",
+  "before_restore",
+  "restore",
+  "ai_accept",
+] as const;
+
+export class DesignVersionDto {
+  @ApiProperty()
+  id!: string;
+
+  @ApiProperty({ description: "The design revision this snapshot holds" })
+  revision!: number;
+
+  @ApiProperty({ enum: VERSION_REASONS })
+  reason!: (typeof VERSION_REASONS)[number];
+
+  @ApiProperty()
+  itemCount!: number;
+
+  @ApiProperty({ format: "date-time", description: "When this snapshot started" })
+  createdAt!: string;
+
+  @ApiProperty({ format: "date-time", description: "Last change it holds (autosaves merge)" })
+  updatedAt!: string;
+}
+
+export class DesignVersionDetailDto extends DesignVersionDto {
+  @ApiProperty({ type: "object", additionalProperties: true, description: SCENE_DOC })
+  scene!: Record<string, unknown>;
+}
+
+export class RestoreVersionDto {
+  @ApiProperty({ description: "The design's current revision; 409 if it changed meanwhile" })
+  @IsInt()
+  @Min(1)
+  baseRevision!: number;
 }

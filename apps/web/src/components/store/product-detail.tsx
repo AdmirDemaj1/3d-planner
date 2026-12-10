@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import dynamic from "next/dynamic";
 import { useState } from "react";
 import { AddToCart } from "@/components/cart/add-to-cart";
+import { FavouriteButton } from "@/components/favourites/favourites";
 import { API_URL, type Schemas } from "@/lib/api";
 import { formatPrice } from "@/lib/format";
 
@@ -94,7 +95,10 @@ export function ProductDetail({ product }: { product: Product }) {
       <div className="grid content-start gap-6">
         <div>
           {product.brand ? <p className="text-sm text-muted-foreground">{product.brand}</p> : null}
-          <h1 className="text-3xl font-semibold">{title}</h1>
+          <div className="flex items-start justify-between gap-3">
+            <h1 className="text-3xl font-semibold">{title}</h1>
+            <FavouriteButton productId={product.id} size="md" />
+          </div>
           <p className="mt-3 text-2xl font-semibold" data-testid="product-price">
             {formatPrice(variant.priceMinor, variant.currency, locale)}
           </p>

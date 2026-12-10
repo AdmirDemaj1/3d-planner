@@ -112,6 +112,10 @@ export const planner = {
       },
     });
   },
+  /** Shows another scene read-only (e.g. a version from the design's history). */
+  previewScene(scene: Scene): void {
+    usePlanner.setState({ preview: { scene, changed: [], removed: [] } });
+  },
   clearPreview: () => usePlanner.setState({ preview: null }),
   setFitsArea: (fitsArea: PlannerState["fitsArea"]) => usePlanner.setState({ fitsArea }),
 };

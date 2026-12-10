@@ -12,6 +12,7 @@ import {
   wallDirection,
 } from "@homecraft/geometry";
 import type { Floor, Opening, PlacedItem, Scene, Wall } from "@homecraft/scene-schema";
+import { Instance, Instances } from "@react-three/drei";
 import { Canvas, type ThreeEvent, useFrame, useThree } from "@react-three/fiber";
 import { Camera, Footprints, Map as MapIcon, Moon, Sun, Sunset, User, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -40,7 +41,14 @@ import {
   loadRapier,
   tourColliders,
 } from "@/tour/physics";
-import { ItemModel, Room, renderable } from "../planner/plan-3d";
+import { ItemModel, type Renderable, Room, renderable } from "../planner/plan-3d";
+import {
+  Effects,
+  QualityProbe,
+  QualitySelect,
+  StudioEnvironment,
+  useQuality,
+} from "../three/realism";
 
 type Mode = "first" | "third";
 type LightPreset = "day" | "evening" | "night";
@@ -787,6 +795,20 @@ export function TourView({
   };
 
   const lights = LIGHTS[light];
+  const [quality] = useQuality();
+  /** Items drawn as plain boxes, grouped by size and colour: one instanced mesh per group. */
+  const boxGroups = useMemo(() => {
+    const groups = new Map<string, { key: string; v: Renderable; items: PlacedItem[] }>();
+    for (const item of floor.items) {
+      const v = renderable(item, variants);
+      if (!v || v.modelUrls.length > 0) continue;
+      const key = `${v.widthMm}x${v.depthMm}x${v.heightMm}-${v.colour ?? ""}`;
+      const g = groups.get(key) ?? { key, v, items: [] };
+      g.items.push(item);
+      groups.set(key, g);
+    }
+    return [...groups.values()];
+  }, [floor.items, variants]);
   const lamps = useMemo(() => lampsOf(floor, variants), [floor, variants]);
   // A room without a catalog light still has its ordinary ceiling light in the evening and at night.
   const roomLights = useMemo(
@@ -891,6 +913,7 @@ export function TourView({
             {Math.round(eye * 100)} cm
           </span>
         </label>
+        <QualitySelect />
         <Button size="sm" variant="outline" onClick={screenshot} data-testid="tour-screenshot">
           <Camera aria-hidden className="size-4" /> {t("screenshot")}
         </Button>
@@ -912,9 +935,10 @@ export function TourView({
           </Alert>
         ) : (
           <Canvas
-            shadows={!touch}
-            dpr={touch ? [1, 1.25] : [1, 1.75]}
-            gl={{ preserveDrawingBuffer: true, antialias: !touch }}
+            key={`q-${quality.name}`}
+            shadows={quality.shadows ? "soft" : false}
+            dpr={quality.dpr}
+            gl={{ preserveDrawingBuffer: true, antialias: quality.antialias }}
             camera={{ position: [start[0], eye, start[1]], fov: 70, near: 0.05, far: 120 }}
             aria-label={t("canvasLabel")}
           >
@@ -926,8 +950,10 @@ export function TourView({
                 position={[bounds.cx + 6, 9, bounds.cz + 4]}
                 intensity={lights.sun}
                 color={lights.sunColour}
-                castShadow={!touch}
-                shadow-mapSize={[1024, 1024]}
+                castShadow={quality.shadows}
+                shadow-mapSize={[quality.shadowMapSize, quality.shadowMapSize]}
+                shadow-bias={-0.0005}
+                shadow-radius={4}
                 shadow-camera-left={-12}
                 shadow-camera-right={12}
                 shadow-camera-top={12}
@@ -984,9 +1010,28 @@ export function TourView({
                 const w = walls.get(o.wallId);
                 return w ? [<Door key={o.id} wall={w} door={o} who={where} />] : [];
               })}
+            {boxGroups.map((g) => (
+              <Instances key={g.key} limit={g.items.length} castShadow receiveShadow>
+                <boxGeometry args={[mmToM(g.v.widthMm), mmToM(g.v.heightMm), mmToM(g.v.depthMm)]} />
+                <meshStandardMaterial color={g.v.colour ?? "#cfc8bd"} roughness={0.8} />
+                {g.items.map((item) => (
+                  <Instance
+                    key={item.id}
+                    position={[
+                      mmToM(item.pos[0]),
+                      mmToM(item.pos[1]) + mmToM(g.v.heightMm) / 2,
+                      mmToM(item.pos[2]),
+                    ]}
+                    rotation={[0, (item.rotY * Math.PI) / 180, 0]}
+                    onClick={(e: ThreeEvent<MouseEvent>) => onItemClick(e, item)}
+                  />
+                ))}
+              </Instances>
+            ))}
             {floor.items.map((item) => {
               const v = renderable(item, variants);
-              if (!v) return null;
+              // Plain boxes are drawn instanced above.
+              if (!v || v.modelUrls.length === 0) return null;
               return (
                 <group
                   key={item.id}
@@ -1010,6 +1055,11 @@ export function TourView({
             <Avatar world={world} visible={mode === "third"} />
             <Player world={world} input={input} mode={mode} eye={eye} where={where} />
             {fps ? <FpsProbe container={container} /> : null}
+            <StudioEnvironment
+              intensity={light === "day" ? 0.45 : light === "evening" ? 0.2 : 0.04}
+            />
+            <QualityProbe />
+            <Effects enabled={quality.ao} />
           </Canvas>
         )}
         {!ready && !failed ? (

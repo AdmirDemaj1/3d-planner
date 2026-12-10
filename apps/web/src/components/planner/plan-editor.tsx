@@ -5,8 +5,10 @@ import { formatAreaM2, polygonAreaMm2, wallLength } from "@homecraft/geometry";
 import type { DoorSwing, RoomType, Scene } from "@homecraft/scene-schema";
 import {
   Box,
+  Copy,
   DoorOpen,
   Footprints,
+  History,
   Hand,
   LayoutGrid,
   PanelTop,
@@ -33,6 +35,8 @@ import {
   useSceneVariants,
 } from "./furnish-panels";
 import { AssistantPanel, FitsHerePanel } from "./assistant-panels";
+import { HistoryPanel } from "./history-panel";
+import { api } from "@/lib/auth/session";
 import { OwnItemsPanel } from "./own-items-panel";
 
 // Konva touches `window`: load the canvas on the client only.
@@ -75,7 +79,7 @@ const TOOLS: { tool: Tool; key: string; icon: ReactNode }[] = [
   { tool: "fits", key: "f", icon: <LayoutGrid aria-hidden className="size-4" /> },
 ];
 const VIEWS: ViewMode[] = ["2d", "split", "3d"];
-type Tab = "plan" | "products" | "mine" | "assistant" | "summary";
+type Tab = "plan" | "products" | "mine" | "assistant" | "summary" | "history";
 
 /** Walls whose both ends are corners of the room: the room's own walls. */
 function roomWallIds(floor: Scene["floors"][number], polygon: [number, number][]): string[] {
@@ -338,6 +342,8 @@ export function PlanEditor({
   readOnly = false,
   backLabel,
   tourHref,
+  restoreVersion,
+  shareToken,
 }: {
   initialScene: Scene;
   title: string;
@@ -350,6 +356,10 @@ export function PlanEditor({
   backLabel?: string;
   /** "Start tour" opens this (the design's or the shared link's tour). */
   tourHref?: string;
+  /** Owner's designs: restores a snapshot from the history (then the design reloads). */
+  restoreVersion?: (versionId: string) => Promise<boolean>;
+  /** Shared view: lets a visitor copy the design into their own homes. */
+  shareToken?: string;
 }) {
   const t = useTranslations("planner");
   const router = useRouter();
@@ -358,6 +368,7 @@ export function PlanEditor({
   const [saveState, setSaveState] = useState<SaveState>("saved");
   const [loaded, setLoaded] = useState(false);
   const [tab, setTab] = useState<Tab>("plan");
+  const [copying, setCopying] = useState(false);
   const saving = useRef(false);
   const pending = useRef(false);
   const savedVersion = useRef(0);
@@ -501,6 +512,59 @@ export function PlanEditor({
         <h1 className="me-auto truncate font-semibold" data-testid="editor-title">
           {title}
         </h1>
+        {designId && !readOnly && restoreVersion ? (
+          <>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setTab("history")}
+              aria-pressed={tab === "history"}
+              data-testid="open-history"
+            >
+              <History aria-hidden className="size-4" />
+              {t("history.button")}
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={copying}
+              onClick={async () => {
+                setCopying(true);
+                await flushNow();
+                const { data } = await api.POST("/v1/designs/{id}/duplicate", {
+                  params: { path: { id: designId } },
+                });
+                setCopying(false);
+                if (data) router.push(`/planner/${data.id}`);
+              }}
+              data-testid="duplicate-design"
+            >
+              <Copy aria-hidden className="size-4" />
+              {t("duplicate")}
+            </Button>
+          </>
+        ) : null}
+        {shareToken ? (
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={copying}
+            onClick={async () => {
+              setCopying(true);
+              const { data, response } = await api.POST("/v1/shared/{token}/copy", {
+                params: { path: { token: shareToken } },
+              });
+              setCopying(false);
+              if (data) router.push(`/planner/${data.designs[0]!.id}`);
+              else if (response.status === 401)
+                router.push(`/sign-in?next=${encodeURIComponent(`/s/${shareToken}`)}`);
+            }}
+            data-testid="copy-shared"
+          >
+            <Copy aria-hidden className="size-4" />
+            {t("copyShared")}
+          </Button>
+        ) : null}
         {tourHref ? (
           <Button
             variant="outline"
@@ -686,6 +750,16 @@ export function PlanEditor({
               <ProductPanel />
             ) : tab === "mine" ? (
               <OwnItemsPanel />
+            ) : tab === "history" && designId && restoreVersion ? (
+              <HistoryPanel
+                designId={designId}
+                flush={flushNow}
+                restore={async (versionId) => {
+                  await flushNow();
+                  return restoreVersion(versionId);
+                }}
+                onClose={() => setTab("plan")}
+              />
             ) : tab === "assistant" && designId ? (
               <AssistantPanel designId={designId} flush={flushNow} />
             ) : (

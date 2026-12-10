@@ -610,7 +610,31 @@
         "bench": "Bench"
       }
     },
-    "startTour": "Start tour"
+    "startTour": "Start tour",
+    "history": {
+      "button": "History",
+      "title": "Design history",
+      "intro": "Snapshots of this design, newest first. Edits within a few minutes are kept together. Restoring keeps the present state here too.",
+      "close": "Close",
+      "loading": "Loading history",
+      "failed": "The history could not be loaded or restored. Try again.",
+      "current": "Current",
+      "preview": "Preview",
+      "stopPreview": "End preview",
+      "restore": "Restore",
+      "confirm": "Restore this version? Your current design stays in the history.",
+      "items": "{count, plural, =0 {no items} one {# item} other {# items}}",
+      "reasons": {
+        "created": "Created",
+        "autosave": "Edited",
+        "before_restore": "Before a restore",
+        "restore": "Restored",
+        "ai_accept": "AI design added"
+      }
+    },
+    "duplicate": "Duplicate",
+    "copyShared": "Copy to my homes",
+    "sharedDescription": "A home designed at true scale on HomeCraft: see the plan in 2D and 3D and take the virtual tour."
   },
   "vendor": {
     "title": "Vendor portal",
@@ -1132,5 +1156,18 @@
     "added": "Added to your cart.",
     "viewCart": "View cart",
     "addFailed": "Could not add it to the cart."
+  },
+  "favourites": {
+    "save": "Save for later",
+    "remove": "Remove from saved",
+    "title": "Saved products",
+    "empty": "Nothing saved yet. Tap the heart on a product to keep it here.",
+    "loading": "Loading saved products"
+  },
+  "quality": {
+    "label": "Rendering quality",
+    "low": "Quality: low",
+    "medium": "Quality: medium",
+    "high": "Quality: high"
   }
 }

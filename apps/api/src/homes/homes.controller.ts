@@ -30,7 +30,11 @@ import {
   CreateHomeDto,
   CreateSampleDto,
   DesignDto,
+  DesignSummaryDto,
+  DesignVersionDetailDto,
+  DesignVersionDto,
   HomeDto,
+  RestoreVersionDto,
   SampleSummaryDto,
   SaveResultDto,
   SaveSampleSceneDto,
@@ -262,6 +266,80 @@ export class DesignsController {
     @Body() dto: SaveSceneDto,
   ): Promise<SaveResultDto> {
     return this.homes.saveScene(user.id, id, dto.scene, dto.baseRevision);
+  }
+
+  @Get(":id/versions")
+  @ApiOperation({
+    summary: "Design history: snapshots, newest first (autosaves within 5 minutes merge)",
+    operationId: "listDesignVersions",
+  })
+  @ApiOkResponse({ type: DesignVersionDto, isArray: true })
+  versions(
+    @CurrentUser() user: AuthUser,
+    @Param("id", ParseUUIDPipe) id: string,
+  ): Promise<DesignVersionDto[]> {
+    return this.homes.versions(user.id, id);
+  }
+
+  @Get(":id/versions/:versionId")
+  @ApiOperation({
+    summary: "One snapshot with its scene (preview)",
+    operationId: "getDesignVersion",
+  })
+  @ApiOkResponse({ type: DesignVersionDetailDto })
+  @ApiNotFoundResponse({ type: ErrorResponse })
+  version(
+    @CurrentUser() user: AuthUser,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Param("versionId", ParseUUIDPipe) versionId: string,
+  ): Promise<DesignVersionDetailDto> {
+    return this.homes.version(user.id, id, versionId);
+  }
+
+  @Post(":id/versions/:versionId/restore")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: "Restore a snapshot as the new revision (the current state is kept in the history)",
+    operationId: "restoreDesignVersion",
+  })
+  @ApiOkResponse({ type: SaveResultDto })
+  @ApiConflictResponse({ type: ErrorResponse, description: "REVISION_CONFLICT" })
+  restore(
+    @CurrentUser() user: AuthUser,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Param("versionId", ParseUUIDPipe) versionId: string,
+    @Body() dto: RestoreVersionDto,
+  ): Promise<SaveResultDto> {
+    return this.homes.restore(user.id, id, versionId, dto.baseRevision);
+  }
+
+  @Post(":id/duplicate")
+  @ApiOperation({ summary: "Copy a design within its home", operationId: "duplicateDesign" })
+  @ApiCreatedResponse({ type: DesignSummaryDto })
+  duplicate(
+    @CurrentUser() user: AuthUser,
+    @Param("id", ParseUUIDPipe) id: string,
+  ): Promise<DesignSummaryDto> {
+    return this.homes.duplicate(user.id, id);
+  }
+}
+
+/** Copying a shared design needs a signed-in shopper (the copy is theirs). */
+@ApiTags("planner: shared designs")
+@Authenticated()
+@Controller("shared")
+export class SharedCopyController {
+  constructor(private readonly homes: HomesService) {}
+
+  @Post(":token/copy")
+  @ApiOperation({
+    summary: "Duplicate a shared design into a new home of the signed-in shopper",
+    operationId: "copySharedDesign",
+  })
+  @ApiCreatedResponse({ type: HomeDto })
+  @ApiNotFoundResponse({ type: ErrorResponse })
+  copy(@CurrentUser() user: AuthUser, @Param("token") token: string): Promise<HomeDto> {
+    return this.homes.copyShared(user.id, /^[A-Za-z0-9_-]{10,64}$/.test(token) ? token : "");
   }
 }
 

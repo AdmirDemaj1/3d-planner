@@ -44,7 +44,7 @@ function facetList(distribution: Record<string, number> | undefined): FacetValue
     .sort((a, b) => b.count - a.count || a.value.localeCompare(b.value));
 }
 
-function toCard(doc: ProductSearchDoc): ProductCardDto {
+export function toCard(doc: ProductSearchDoc): ProductCardDto {
   return {
     productId: doc.productId,
     slug: doc.slug,

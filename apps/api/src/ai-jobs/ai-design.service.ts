@@ -12,6 +12,7 @@ import { validateScene } from "../homes/scene-validation.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 import type { AcceptDesignDto, AcceptedDesignDto, CreateDesignJobDto } from "./ai-jobs.dto.js";
 import { type DesignResult, designResultSchema } from "./recognition-schema.js";
+import { recordVersion } from "../homes/design-history.js";
 
 type Placement = FitItem["placement"];
 
@@ -350,6 +351,7 @@ export class AiDesignService {
       data: { scene: json(next), revision: { increment: 1 } },
     });
     if (updated.count === 0) throw new ConflictException("The design changed meanwhile; try again");
+    await recordVersion(this.prisma, target.id, next, target.revision + 1, "ai_accept");
     await this.prisma.design.deleteMany({
       where: { id: { in: result.proposals.map((p) => p.designId) }, status: "ai_proposal" },
     });

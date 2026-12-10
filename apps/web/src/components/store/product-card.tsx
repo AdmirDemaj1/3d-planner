@@ -1,6 +1,7 @@
 import { formatLength } from "@homecraft/geometry";
 import { Box } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import { FavouriteButton } from "@/components/favourites/favourites";
 import { Link } from "@/i18n/navigation";
 import { API_URL, type Schemas } from "@/lib/api";
 import { formatPrice } from "@/lib/format";
@@ -11,7 +12,8 @@ export async function ProductCard({ product, locale }: { product: Card; locale: 
   const t = await getTranslations("store");
   const title = locale === "ar" ? product.titleAr : product.titleEn;
   return (
-    <li className="group grid gap-2" data-testid="product-card">
+    <li className="group relative grid gap-2" data-testid="product-card">
+      <FavouriteButton productId={product.productId} className="absolute end-2 top-2 z-10" />
       <Link href={`/p/${product.slug}`} className="grid gap-2">
         <div className="relative aspect-square overflow-hidden rounded-md bg-muted">
           {product.imageUrl ? (

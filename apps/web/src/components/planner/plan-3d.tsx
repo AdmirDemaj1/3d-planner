@@ -20,6 +20,13 @@ import { floorColour } from "@/planner/materials";
 import { type WallPiece, wallPieces } from "@/planner/wall-pieces";
 import { placeItem } from "@/planner/placement";
 import { planner, usePlanner } from "@/planner/store";
+import {
+  Effects,
+  QualityProbe,
+  QualitySelect,
+  StudioEnvironment,
+  useQuality,
+} from "../three/realism";
 
 type Vec3 = [number, number, number];
 
@@ -245,7 +252,16 @@ function Item({
 }
 
 /** Exposes world→screen projection on the container (used by e2e tests) and an FPS probe. */
-function Probes({ container, fps }: { container: HTMLDivElement | null; fps: boolean }) {
+function Probes({
+  container,
+  fps,
+  loaded,
+}: {
+  container: HTMLDivElement | null;
+  fps: boolean;
+  /** Every item's product data is in (or known to be missing). */
+  loaded: boolean;
+}) {
   const { camera, size } = useThree();
   const frames = useRef({ n: 0, t: performance.now() });
   useEffect(() => {
@@ -256,6 +272,11 @@ function Probes({ container, fps }: { container: HTMLDivElement | null; fps: boo
     };
   }, [camera, size, container]);
   useFrame(() => {
+    // Ready: the first frame drawn with every item known (load-time measurements and tests).
+    if (container && loaded && !container.dataset.ready) {
+      container.dataset.ready = "1";
+      container.dataset.readyMs = String(Math.round(performance.now()));
+    }
     if (!fps || !container) return;
     frames.current.n++;
     const now = performance.now();
@@ -287,8 +308,12 @@ export function Plan3D({
   const readOnly = preview ? true : store.readOnly || !!store.preview;
   const unit = store.unit;
   const variants = useCatalog((s) => s.variants);
+  const missing = useCatalog((s) => s.missing);
   const sizes = useMemo(() => sizeOf(variants), [variants]);
   const floor = scene.floors[0]!;
+  const loaded = floor.items.every(
+    (i) => !i.variantId || !!variants[i.variantId] || !!missing[i.variantId],
+  );
   const containerRef = useRef<HTMLDivElement>(null);
   const [container, setContainer] = useState<HTMLDivElement | null>(null);
   const controls = useRef<{ enabled: boolean } | null>(null);
@@ -302,6 +327,7 @@ export function Plan3D({
   const [measure, setMeasure] = useState<Vec3[]>([]);
   const fps =
     typeof window !== "undefined" && new URLSearchParams(window.location.search).has("fps");
+  const [quality] = useQuality();
 
   useEffect(() => setContainer(containerRef.current), []);
   useEffect(() => setMeasure([]), [tool]);
@@ -437,8 +463,10 @@ export function Plan3D({
       }}
     >
       <Canvas
-        shadows
-        dpr={[1, 1.75]}
+        key={`q-${quality.name}`}
+        shadows={quality.shadows ? "soft" : false}
+        dpr={quality.dpr}
+        gl={{ antialias: quality.antialias }}
         camera={{
           position: [
             bounds.cx + bounds.size * 0.6,
@@ -457,9 +485,13 @@ export function Plan3D({
         <directionalLight
           position={[bounds.cx + 4, 8, bounds.cz + 6]}
           intensity={1.4}
-          castShadow
-          shadow-mapSize={[1024, 1024]}
+          castShadow={quality.shadows}
+          shadow-mapSize={[quality.shadowMapSize, quality.shadowMapSize]}
+          shadow-bias={-0.0005}
+          shadow-radius={4}
         />
+        <StudioEnvironment intensity={0.35} />
+        <QualityProbe />
         <group onClick={onMeasureClick}>
           {floor.rooms.map((r) => (
             <Room
@@ -523,8 +555,10 @@ export function Plan3D({
           minDistance={1}
           maxDistance={60}
         />
-        <Probes container={container} fps={fps} />
+        <Probes container={container} fps={fps} loaded={loaded} />
+        <Effects enabled={quality.ao} />
       </Canvas>
+      {preview ? null : <QualitySelect className="absolute start-3 top-3" />}
       {tool === "measure" ? (
         <p
           className="absolute bottom-3 start-3 rounded-md border border-border bg-background px-2 py-1 text-sm shadow"

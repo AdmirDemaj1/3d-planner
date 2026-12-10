@@ -19,6 +19,8 @@ import type {
   CreateSampleDto,
   DesignDto,
   DesignSummaryDto,
+  DesignVersionDetailDto,
+  DesignVersionDto,
   HomeDto,
   SampleSummaryDto,
   SaveResultDto,
@@ -26,6 +28,7 @@ import type {
   UpdateSampleDto,
 } from "./homes.dto.js";
 import { blankScene, sceneAreaMm2, sceneRoomCount, validateScene } from "./scene-validation.js";
+import { recordVersion } from "./design-history.js";
 
 const json = (scene: Scene) => scene as unknown as Prisma.InputJsonValue;
 
@@ -203,6 +206,7 @@ export class HomesService implements OnApplicationBootstrap {
         },
       },
     });
+    await this.recordCreated(home.id);
     return this.getHome(ownerId, home.id);
   }
 
@@ -225,7 +229,15 @@ export class HomesService implements OnApplicationBootstrap {
         },
       },
     });
+    await this.recordCreated(home.id);
     return this.getHome(ownerId, home.id);
+  }
+
+  /** The first history entry of a new home's designs: what it started from. */
+  private async recordCreated(homeId: string): Promise<void> {
+    const designs = await this.prisma.design.findMany({ where: { homeId } });
+    for (const d of designs)
+      await recordVersion(this.prisma, d.id, d.scene as unknown as Scene, d.revision, "created");
   }
 
   async renameHome(ownerId: string, id: string, name: string): Promise<HomeDto> {
@@ -281,6 +293,8 @@ export class HomesService implements OnApplicationBootstrap {
     id: string,
     input: unknown,
     baseRevision: number,
+    /** Restores record their own history entry instead of an autosave. */
+    history: "autosave" | "none" = "autosave",
   ): Promise<SaveResultDto> {
     const design = await this.ownDesign(ownerId, id);
     const scene = validateScene(input);
@@ -309,11 +323,133 @@ export class HomesService implements OnApplicationBootstrap {
       data: { updatedAt: new Date() },
     });
     const saved = await this.prisma.design.findUniqueOrThrow({ where: { id } });
+    if (history === "autosave")
+      await recordVersion(this.prisma, id, scene, saved.revision, "autosave");
     return {
       revision: saved.revision,
       updatedAt: saved.updatedAt.toISOString(),
       areaMm2: sceneAreaMm2(scene),
     };
+  }
+
+  // ---------------------------------------------------------------------------
+  // History, restore and copies (Sprint 13)
+  // ---------------------------------------------------------------------------
+
+  async versions(ownerId: string, id: string): Promise<DesignVersionDto[]> {
+    await this.ownDesign(ownerId, id);
+    const rows = await this.prisma.designVersion.findMany({
+      where: { designId: id },
+      orderBy: { createdAt: "desc" },
+      omit: { scene: true },
+    });
+    return rows.map((v) => ({
+      id: v.id,
+      revision: v.revision,
+      reason: v.reason as DesignVersionDto["reason"],
+      itemCount: v.itemCount,
+      createdAt: v.createdAt.toISOString(),
+      updatedAt: v.updatedAt.toISOString(),
+    }));
+  }
+
+  async version(ownerId: string, id: string, versionId: string): Promise<DesignVersionDetailDto> {
+    await this.ownDesign(ownerId, id);
+    const v = await this.prisma.designVersion.findFirst({ where: { id: versionId, designId: id } });
+    if (!v) throw new NotFoundException("Version not found");
+    return {
+      id: v.id,
+      revision: v.revision,
+      reason: v.reason as DesignVersionDto["reason"],
+      itemCount: v.itemCount,
+      createdAt: v.createdAt.toISOString(),
+      updatedAt: v.updatedAt.toISOString(),
+      scene: v.scene as Record<string, unknown>,
+    };
+  }
+
+  /**
+   * Restores a snapshot as the design's new revision. The current state is kept in the history
+   * first ("before_restore"), so a restore can itself be undone.
+   */
+  async restore(
+    ownerId: string,
+    id: string,
+    versionId: string,
+    baseRevision: number,
+  ): Promise<SaveResultDto> {
+    const design = await this.ownDesign(ownerId, id);
+    const v = await this.prisma.designVersion.findFirst({ where: { id: versionId, designId: id } });
+    if (!v) throw new NotFoundException("Version not found");
+    // Re-validate: the snapshot may predate a schema change.
+    const scene = validateScene(v.scene);
+    if (design.revision === baseRevision)
+      await recordVersion(
+        this.prisma,
+        id,
+        design.scene as unknown as Scene,
+        design.revision,
+        "before_restore",
+      );
+    const result = await this.saveScene(ownerId, id, scene, baseRevision, "none");
+    await recordVersion(this.prisma, id, scene, result.revision, "restore");
+    return result;
+  }
+
+  /** A copy of one of the shopper's designs, in the same home ("<name> (copy)"). */
+  async duplicate(ownerId: string, id: string): Promise<DesignSummaryDto> {
+    const d = await this.ownDesign(ownerId, id);
+    const scene = validateScene(d.scene);
+    const copy = await this.prisma.design.create({
+      data: {
+        homeId: d.homeId,
+        name: `${d.name} (copy)`.slice(0, 120),
+        schemaVersion: scene.schemaVersion,
+        scene: json(scene),
+      },
+    });
+    await recordVersion(this.prisma, copy.id, scene, copy.revision, "created");
+    return designSummary(copy);
+  }
+
+  /**
+   * "Duplicate this design" from a shared link: a new home of the signed-in shopper with a copy
+   * of the design. Placeholders of the original owner's own items stay as blocks of the same size,
+   * but lose the link to that owner's private library.
+   */
+  async copyShared(ownerId: string, token: string): Promise<HomeDto> {
+    const design = token
+      ? await this.prisma.design.findUnique({
+          where: { shareToken: token },
+          include: { home: { select: { name: true } } },
+        })
+      : null;
+    if (!design)
+      throw new NotFoundException("This link is not valid (it may have been turned off)");
+    const original = design.scene as unknown as Scene;
+    const scene = validateScene({
+      ...original,
+      floors: original.floors.map((f) => ({
+        ...f,
+        items: f.items.map((i) => {
+          if (!i.custom) return i;
+          const { ownItemId: _private, ...custom } = i.custom;
+          return { ...i, custom };
+        }),
+      })),
+    });
+    const home = await this.prisma.home.create({
+      data: {
+        ownerId,
+        name: design.home.name.slice(0, 120),
+        source: "shared",
+        designs: {
+          create: { name: design.name, schemaVersion: scene.schemaVersion, scene: json(scene) },
+        },
+      },
+    });
+    await this.recordCreated(home.id);
+    return this.getHome(ownerId, home.id);
   }
 
   // ---------------------------------------------------------------------------

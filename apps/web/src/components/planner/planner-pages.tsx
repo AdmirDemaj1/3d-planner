@@ -299,6 +299,22 @@ function DesignEditor({ id }: { id: string }) {
     },
     [id],
   );
+  /** Restores a snapshot, then reloads the design so the editor shows it. */
+  const restoreVersion = useCallback(
+    async (versionId: string): Promise<boolean> => {
+      const { data } = await api.POST("/v1/designs/{id}/versions/{versionId}/restore", {
+        params: { path: { id, versionId } },
+        body: { baseRevision: revision.current },
+      });
+      if (!data) return false;
+      const fresh = await api.GET("/v1/designs/{id}", { params: { path: { id } } });
+      if (!fresh.data) return false;
+      revision.current = fresh.data.revision;
+      setDesign(fresh.data);
+      return true;
+    },
+    [id],
+  );
   const initialScene = useMemo(
     () => (design ? (design.scene as unknown as Scene) : null),
     [design],
@@ -319,6 +335,7 @@ function DesignEditor({ id }: { id: string }) {
       save={save}
       designId={id}
       tourHref={`/planner/${id}/tour`}
+      restoreVersion={restoreVersion}
     />
   );
 }
@@ -523,6 +540,7 @@ export function SharedDesignPage({ token }: { token: string }) {
       backLabel={t("backToStore")}
       readOnly
       tourHref={`/s/${token}/tour`}
+      shareToken={token}
     />
   );
 }

@@ -15,6 +15,7 @@ import {
 import { useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
 import { RequireAuth } from "@/components/auth/require-auth";
+import { FavouritesList } from "@/components/favourites/favourites";
 import { VendorStatusBadge } from "@/components/vendor/vendor-status-badge";
 import { Link } from "@/i18n/navigation";
 import { type ApiFailure, type Me, toFailure } from "@/lib/api";
@@ -134,6 +135,7 @@ export function AccountView() {
             </Button>
           </div>
           <ProfileCard user={user} />
+          <FavouritesList />
           <VendorCard user={user} />
         </section>
       )}
